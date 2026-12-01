@@ -45,6 +45,7 @@ const SPARKLE_COLORS = [
     "#ec4899",
     "#38bdf8",
 ];
+const SWARM_DATA = ["01", "10", "</>", "{ }", "const", "=>", "UI", "API"];
 
 const FLOATING_STARS = [
   { top: '-10px', left: '0px', color: '#22d3ee', size: 19, dur: '1.9s', delay: '0s' },
@@ -104,6 +105,29 @@ function CursorSparkleCanvas({ enabled }) {
         resize();
         window.addEventListener("resize", resize);
 
+        const spawnCursorTrail = (x, y) => {
+            const count = 4;
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 0.7 + Math.random() * 1.4;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: 6 + Math.random() * 4,
+                    color: SPARKLE_COLORS[Math.floor(Math.random() * SPARKLE_COLORS.length)],
+                    label: Math.random() < 0.24 ? SWARM_DATA[Math.floor(Math.random() * SWARM_DATA.length)] : "",
+                    typeStart: Date.now(),
+                    life: 1,
+                    decay: 0.022 + Math.random() * 0.008,
+                    rotation: Math.random() * Math.PI,
+                    rotSpeed: (Math.random() - 0.5) * 0.1,
+                });
+            }
+            if (particles.length > 220) particles.splice(0, particles.length - 220);
+        };
+
         let lastScrollAt = 0;
         const onMouseMove = (e) => {
             document.documentElement.style.setProperty(
@@ -114,6 +138,7 @@ function CursorSparkleCanvas({ enabled }) {
                 "--mouse-y",
                 `${e.clientY}px`,
             );
+            spawnCursorTrail(e.clientX, e.clientY);
         };
 
         const onScroll = () => {
