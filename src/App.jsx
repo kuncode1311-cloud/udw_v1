@@ -175,7 +175,7 @@ function CursorSparkleCanvas({ enabled }) {
                 agent.y += dy * 0.075 * agent.speed + Math.sin(agent.phase) * 0.3;
                 if (Math.hypot(dx, dy) < 16 && !agent.rendered) {
                     agent.rendered = true;
-                    particles.push({ x: agent.tx, y: agent.ty, vx: 0, vy: -0.45, size: 8, color: agent.color, label: agent.text, life: 1, decay: 0.012, rotation: 0, rotSpeed: 0 });
+                    particles.push({ x: agent.tx, y: agent.ty, vx: 0, vy: -0.2, size: 8, color: agent.color, label: agent.text, typeStart: Date.now(), life: 1, decay: 0.009, rotation: 0, rotSpeed: 0 });
                 }
                 agent.life = agent.rendered ? agent.life - 0.018 : agent.life;
 
@@ -211,10 +211,15 @@ function CursorSparkleCanvas({ enabled }) {
                 ctx.shadowColor = p.color;
                 drawCursor(p.x, p.y, p.size, p.rotation);
                 if (p.label) {
-                    ctx.font = `600 ${Math.max(10, p.size * 1.45)}px 'JetBrains Mono', monospace`;
+                    ctx.font = `600 ${Math.max(11, p.size * 1.5)}px 'JetBrains Mono', monospace`;
                     ctx.textAlign = "left";
                     ctx.textBaseline = "middle";
-                    ctx.fillText(p.label, p.x + p.size * 0.65, p.y - p.size * 0.55);
+                    const typed = Math.min(p.label.length, Math.floor((Date.now() - p.typeStart) / 46));
+                    ctx.fillText(p.label.slice(0, typed), p.x + p.size * 0.65, p.y - p.size * 0.55);
+                    if (typed < p.label.length && Math.floor(Date.now() / 260) % 2 === 0) {
+                        const prefix = p.label.slice(0, typed);
+                        ctx.fillRect(p.x + p.size * 0.65 + ctx.measureText(prefix).width + 2, p.y - 5, 5, 11);
+                    }
                 }
                 ctx.restore();
             }
