@@ -8,7 +8,6 @@ import {
     Code2,
     Copy,
     Cpu,
-    Flame,
     GraduationCap,
     Hash,
     IdCard,
@@ -16,7 +15,6 @@ import {
     Sparkles,
     Sun,
     UserCheck,
-    WandSparkles,
     Zap,
 } from "lucide-react";
 import heroImg from "./assets/hero.png";
@@ -140,6 +138,7 @@ function CursorSparkleCanvas({ enabled }) {
         let previousScrollY = window.scrollY;
         let lastPointerX = -100;
         let lastPointerY = -100;
+        let buildOrder = 0;
         const onMouseMove = (e) => {
             document.documentElement.style.setProperty(
                 "--mouse-x",
@@ -188,6 +187,32 @@ function CursorSparkleCanvas({ enabled }) {
             if (agents.length > 36) agents.splice(0, agents.length - 36);
             previousScrollY = window.scrollY;
         };
+
+        const textObserver = "IntersectionObserver" in window
+            ? new IntersectionObserver((entries) => {
+                entries.forEach(({ isIntersecting, target }) => {
+                    if (!isIntersecting || target.dataset.swarmBuilt) return;
+                    target.dataset.swarmBuilt = "true";
+                    target.style.setProperty("--build-delay", `${Math.min((buildOrder++ % 7) * 65, 390)}ms`);
+                    target.classList.add("swarm-build-in");
+                    textObserver.unobserve(target);
+                    window.setTimeout(() => target.classList.remove("swarm-build-in"), 1700);
+                });
+            }, { threshold: 0.16 })
+            : null;
+
+        if (textObserver) {
+            document.querySelectorAll("h1, h2, p, .info-row, .tech-tag, .skill-item, #spacer")
+                .forEach((element) => textObserver.observe(element));
+        }
+
+        const initialBuild = window.setTimeout(onScroll, 450);
+        const buildWaves = window.setInterval(() => {
+            if (agents.length < 8) {
+                lastScrollAt = 0;
+                onScroll();
+            }
+        }, 2800);
 
         window.addEventListener("mousemove", onMouseMove);
         window.addEventListener("scroll", onScroll, { passive: true });
@@ -294,6 +319,9 @@ function CursorSparkleCanvas({ enabled }) {
             window.removeEventListener("resize", resize);
             window.removeEventListener("mousemove", onMouseMove);
             window.removeEventListener("scroll", onScroll);
+            window.clearTimeout(initialBuild);
+            window.clearInterval(buildWaves);
+            textObserver?.disconnect();
         };
     }, [enabled]);
 
@@ -329,8 +357,7 @@ function SpotlightPanel({ id, children }) {
 function App() {
     const [count, setCount] = useState(32);
     const [theme, setTheme] = useState("dark");
-    const [sparklesOn, setSparklesOn] = useState(true);
-    const [turboLed, setTurboLed] = useState(false);
+    const sparklesOn = true;
     const [copiedField, setCopiedField] = useState("");
 
     // 3D Tilt Motion values for Isometric React + Vite Hero
@@ -348,9 +375,9 @@ function App() {
     useEffect(() => {
         document.documentElement.style.setProperty(
             "--led-speed",
-            turboLed ? "1.15s" : "3.2s",
+            "1.15s",
         );
-    }, [turboLed]);
+    }, []);
 
     const handleHeroMove = (e) => {
         const rect = e.currentTarget.getBoundingClientRect();
@@ -409,24 +436,6 @@ function App() {
                 </div>
 
                 <div className="top-controls">
-                    <button
-                        type="button"
-                        className={`ctrl-btn ${turboLed ? "active" : ""}`}
-                        onClick={() => setTurboLed((v) => !v)}
-                    >
-                        <Flame size={14} />
-                        {turboLed ? "Turbo LED: ON" : "Turbo LED"}
-                    </button>
-
-                    <button
-                        type="button"
-                        className={`ctrl-btn ${sparklesOn ? "active" : ""}`}
-                        onClick={() => setSparklesOn((v) => !v)}
-                    >
-                        <WandSparkles size={14} />
-                        {sparklesOn ? "Đàn con trỏ: ON" : "Đàn con trỏ: OFF"}
-                    </button>
-
                     <button
                         type="button"
                         className="ctrl-btn"

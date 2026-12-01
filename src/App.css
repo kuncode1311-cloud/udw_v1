@@ -1043,9 +1043,32 @@
   .marquee-track,
   .brand-react-logo,
   .hero-orbit-ring,
-  .skill-fill {
+  .skill-fill,
+  .swarm-build-in {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+.swarm-build-in {
+  animation: swarm-text-build 950ms cubic-bezier(0.2, 0.75, 0.25, 1)
+    var(--build-delay, 0ms) both;
+}
+
+@keyframes swarm-text-build {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.35;
+    filter: brightness(1.8);
+  }
+  72% {
+    opacity: 1;
+    filter: brightness(1.25);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    filter: brightness(1);
   }
 }
 
