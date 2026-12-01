@@ -112,7 +112,7 @@ function CursorSparkleCanvas({ enabled }) {
         window.addEventListener("resize", resize);
 
         const spawnCursorTrail = (x, y) => {
-            const count = 3;
+            const count = 4;
             for (let i = 0; i < count; i++) {
                 const angle = Math.random() * Math.PI * 2;
                 const speed = 0.7 + Math.random() * 1.4;
@@ -121,21 +121,22 @@ function CursorSparkleCanvas({ enabled }) {
                     y,
                     vx: Math.cos(angle) * speed,
                     vy: Math.sin(angle) * speed,
-                    size: 6 + Math.random() * 4,
+                    size: 9 + Math.random() * 5,
                     color: SPARKLE_COLORS[Math.floor(Math.random() * SPARKLE_COLORS.length)],
                     label: Math.random() < 0.24 ? SWARM_DATA[Math.floor(Math.random() * SWARM_DATA.length)] : "",
                     typeStart: Date.now(),
                     life: 1,
-                    decay: 0.028 + Math.random() * 0.008,
+                    decay: 0.025 + Math.random() * 0.006,
                     rotation: Math.random() * Math.PI,
                     rotSpeed: (Math.random() - 0.5) * 0.1,
                 });
             }
-            if (particles.length > 150) particles.splice(0, particles.length - 150);
+            if (particles.length > 190) particles.splice(0, particles.length - 190);
         };
 
         let lastScrollAt = 0;
         let previousScrollY = window.scrollY;
+        let scrollDirection = 1;
         let lastPointerX = -100;
         let lastPointerY = -100;
         let buildOrder = 0;
@@ -157,46 +158,58 @@ function CursorSparkleCanvas({ enabled }) {
 
         const onScroll = () => {
             const now = Date.now();
-            if (now - lastScrollAt < 420) return;
+            if (now - lastScrollAt < 240) return;
             lastScrollAt = now;
+            scrollDirection = window.scrollY >= previousScrollY ? 1 : -1;
 
             const targets = [...document.querySelectorAll("h1, h2, p, .info-row, .tech-tag")]
                 .map((element) => {
                     const rect = element.getBoundingClientRect();
-                    return { rect, text: element.innerText?.trim().replace(/\s+/g, " ").slice(0, 18) };
+                    const maxText = viewportWidth < 600 ? 18 : 34;
+                    return { rect, text: element.innerText?.trim().replace(/\s+/g, " ").slice(0, maxText) };
                 })
                 .filter(({ rect, text }) => text && rect.bottom > 72 && rect.top < viewportHeight - 82)
-                .slice(0, viewportWidth < 600 ? 3 : 6);
+                .slice(0, viewportWidth < 600 ? 6 : 10);
 
             targets.forEach(({ rect, text }, index) => {
-                const color = SPARKLE_COLORS[index % SPARKLE_COLORS.length];
-                agents.push({
-                    x: Math.random() * viewportWidth,
-                    y: window.scrollY > previousScrollY ? viewportHeight - 8 : 8,
-                    tx: rect.left + Math.min(rect.width * (0.2 + Math.random() * 0.6), viewportWidth - 24),
-                    ty: Math.min(viewportHeight - 90, Math.max(30, rect.top + rect.height * 0.5)),
-                    color,
-                    name: agentNames[(index + Math.floor(now / 420)) % agentNames.length],
-                    text,
-                    speed: 1.1 + Math.random() * 0.5,
-                    phase: Math.random() * Math.PI * 2,
-                    life: 1,
-                    rendered: false,
-                });
+                const layers = scrollDirection > 0
+                    ? (viewportWidth < 600 ? 2 : 3)
+                    : 1;
+                for (let layer = 0; layer < layers; layer++) {
+                    const color = SPARKLE_COLORS[(index + layer) % SPARKLE_COLORS.length];
+                    agents.push({
+                        x: Math.random() * viewportWidth,
+                        y: scrollDirection > 0 ? viewportHeight - 8 : 8,
+                        tx: rect.left + Math.min(rect.width * (0.2 + Math.random() * 0.6), viewportWidth - 24),
+                        ty: Math.min(viewportHeight - 90, Math.max(30, rect.top + rect.height * 0.5 + (layer - 1) * 8)),
+                        color,
+                        name: agentNames[(index + layer + Math.floor(now / 240)) % agentNames.length],
+                        text: scrollDirection > 0 ? text : "",
+                        speed: 1.25 + Math.random() * 0.65,
+                        phase: Math.random() * Math.PI * 2,
+                        life: 1,
+                        rendered: false,
+                    });
+                }
             });
-            if (agents.length > 36) agents.splice(0, agents.length - 36);
+            if (agents.length > 54) agents.splice(0, agents.length - 54);
             previousScrollY = window.scrollY;
         };
 
         const textObserver = "IntersectionObserver" in window
             ? new IntersectionObserver((entries) => {
                 entries.forEach(({ isIntersecting, target }) => {
-                    if (!isIntersecting || target.dataset.swarmBuilt) return;
-                    target.dataset.swarmBuilt = "true";
-                    target.style.setProperty("--build-delay", `${Math.min((buildOrder++ % 7) * 65, 390)}ms`);
+                    if (!isIntersecting && scrollDirection >= 0) return;
+                    if (scrollDirection < 0) {
+                        target.classList.remove("swarm-build-in");
+                        target.classList.add("swarm-fade-away");
+                        return;
+                    }
+                    target.classList.remove("swarm-fade-away", "swarm-build-in");
+                    target.style.setProperty("--build-delay", `${Math.min((buildOrder++ % 7) * 55, 330)}ms`);
+                    void target.offsetWidth;
                     target.classList.add("swarm-build-in");
-                    textObserver.unobserve(target);
-                    window.setTimeout(() => target.classList.remove("swarm-build-in"), 1700);
+                    window.setTimeout(() => target.classList.remove("swarm-build-in"), 1500);
                 });
             }, { threshold: 0.16 })
             : null;
@@ -249,8 +262,8 @@ function CursorSparkleCanvas({ enabled }) {
                 ctx.fillStyle = agent.color;
                 ctx.shadowBlur = 12;
                 ctx.shadowColor = agent.color;
-                drawCursor(agent.x, agent.y, 13, Math.atan2(dy, dx) + Math.PI / 2);
-                ctx.font = "600 10px 'JetBrains Mono', monospace";
+                drawCursor(agent.x, agent.y, viewportWidth < 600 ? 16 : 20, Math.atan2(dy, dx) + Math.PI / 2);
+                ctx.font = "600 11px 'JetBrains Mono', monospace";
                 ctx.fillText(agent.name, agent.x + 10, agent.y + 14);
                 ctx.restore();
             });
