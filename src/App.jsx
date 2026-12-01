@@ -1,122 +1,815 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useRef, useState } from "react";
+import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
+import confetti from "canvas-confetti";
+import {
+    Award,
+    BookOpen,
+    Check,
+    Code2,
+    Copy,
+    Cpu,
+    Flame,
+    GraduationCap,
+    Hash,
+    IdCard,
+    Moon,
+    Sparkles,
+    Sun,
+    UserCheck,
+    WandSparkles,
+    Zap,
+} from "lucide-react";
+import heroImg from "./assets/hero.png";
+import reactLogo from "./assets/react.svg";
+import viteLogo from "./assets/vite.svg";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+const MotionDiv = motion.div;
+const MotionSpan = motion.span;
+const MotionButton = motion.button;
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+const STUDENT_INFO = {
+    fullName: "Lê Minh Trí",
+    mssv: "501240045",
+    stt: "32",
+    major: "Công nghệ thông tin",
+    className: "CD24CT2",
+};
 
-      <div className="ticks"></div>
+const SPARKLE_COLORS = [
+    "#22d3ee",
+    "#a855f7",
+    "#f43f5e",
+    "#fbbf24",
+    "#10b981",
+    "#ec4899",
+    "#38bdf8",
+];
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+const FLOATING_STARS = [
+  { top: '-10px', left: '0px', color: '#22d3ee', size: 19, dur: '1.9s', delay: '0s' },
+  { top: '-6px', right: '0px', color: '#fbbf24', size: 21, dur: '2.3s', delay: '0.4s' },
+  { bottom: '-4px', left: '6px', color: '#f43f5e', size: 17, dur: '2.1s', delay: '0.8s' },
+  { top: '-16px', left: '49%', color: '#a855f7', size: 17, dur: '1.7s', delay: '0.2s' },
+  { bottom: '-4px', right: '6px', color: '#10b981', size: 18, dur: '2.5s', delay: '0.6s' },
+]
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+const TECH_STACK = [
+    "React 19",
+    "Vite 8 HMR",
+    "Motion 3D",
+    "JavaScript ES6+",
+    "RGB LED CSS",
+    "UI/UX Animation",
+];
+
+const MARQUEE_ITEMS = [
+    "LÊ MINH TRÍ",
+    "501240045",
+    "CÔNG NGHỆ THÔNG TIN",
+    "CD24CT2",
+    "REACT 19",
+    "SÁNG TẠO MỖI NGÀY",
+];
+
+const SKILLS = [
+    { label: "Frontend React & Modern UI", level: "92%" },
+    { label: "CSS Animation, Neon LED & Motion", level: "95%" },
+    { label: "Tư duy Lập trình & Giải quyết vấn đề (CNTT)", level: "89%" },
+];
+
+function CursorSparkleCanvas({ enabled }) {
+    const canvasRef = useRef(null);
+
+    useEffect(() => {
+        if (!enabled) return;
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        let animationId;
+        const particles = [];
+        const agents = [];
+        const agentNames = ["Atlas", "Nova", "Pixel", "Orbit", "Echo", "Flux", "Kite", "Mira", "Byte", "Iris", "Zen", "Dash"];
+        const terminalLines = [
+            "BUILDING A BETTER WEB, ONE COMPONENT AT A TIME",
+            "const ideas = creativity.map(makeItReal)",
+            "12 AGENTS ONLINE  //  SHARING KNOWLEDGE",
+            "REACT + MOTION  //  INTERFACE READY",
+        ];
+
+        const resize = () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        };
+        resize();
+        window.addEventListener("resize", resize);
+
+        let lastScrollAt = 0;
+        const onMouseMove = (e) => {
+            document.documentElement.style.setProperty(
+                "--mouse-x",
+                `${e.clientX}px`,
+            );
+            document.documentElement.style.setProperty(
+                "--mouse-y",
+                `${e.clientY}px`,
+            );
+        };
+
+        const onScroll = () => {
+            const now = Date.now();
+            if (now - lastScrollAt < 110) return;
+            lastScrollAt = now;
+
+            const targets = [...document.querySelectorAll("h1, h2, p, .info-row, .tech-tag")]
+                .map((element) => {
+                    const rect = element.getBoundingClientRect();
+                    return { rect, text: element.innerText?.trim().replace(/\s+/g, " ").slice(0, 18) };
+                })
+                .filter(({ rect, text }) => text && rect.bottom > 72 && rect.top < window.innerHeight - 82)
+                .slice(0, 10);
+
+            targets.forEach(({ rect, text }, index) => {
+                const color = SPARKLE_COLORS[index % SPARKLE_COLORS.length];
+                agents.push({
+                    x: Math.random() * canvas.width,
+                    y: window.scrollY > (window.previousScrollY || 0) ? canvas.height - 8 : 8,
+                    tx: rect.left + Math.min(rect.width * (0.2 + Math.random() * 0.6), canvas.width - 24),
+                    ty: Math.min(canvas.height - 90, Math.max(30, rect.top + rect.height * 0.5)),
+                    color,
+                    name: agentNames[(index + Math.floor(now / 110)) % agentNames.length],
+                    text,
+                    speed: 1.1 + Math.random() * 0.5,
+                    phase: Math.random() * Math.PI * 2,
+                    life: 1,
+                    rendered: false,
+                });
+            });
+            if (agents.length > 36) agents.splice(0, agents.length - 36);
+            window.previousScrollY = window.scrollY;
+        };
+
+        window.addEventListener("mousemove", onMouseMove);
+        window.addEventListener("scroll", onScroll, { passive: true });
+
+        const drawCursor = (cx, cy, size, rot) => {
+            ctx.translate(cx, cy);
+            ctx.rotate(rot);
+            ctx.beginPath();
+            ctx.moveTo(-size * 0.25, -size * 0.55);
+            ctx.lineTo(size * 0.5, size * 0.38);
+            ctx.lineTo(size * 0.06, size * 0.34);
+            ctx.lineTo(-size * 0.12, size * 0.66);
+            ctx.closePath();
+            ctx.fill();
+        };
+
+        const render = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            agents.forEach((agent) => {
+                const dx = agent.tx - agent.x;
+                const dy = agent.ty - agent.y;
+                agent.phase += 0.08;
+                agent.x += dx * 0.075 * agent.speed;
+                agent.y += dy * 0.075 * agent.speed + Math.sin(agent.phase) * 0.3;
+                if (Math.hypot(dx, dy) < 16 && !agent.rendered) {
+                    agent.rendered = true;
+                    particles.push({ x: agent.tx, y: agent.ty, vx: 0, vy: -0.45, size: 8, color: agent.color, label: agent.text, life: 1, decay: 0.012, rotation: 0, rotSpeed: 0 });
+                }
+                agent.life = agent.rendered ? agent.life - 0.018 : agent.life;
+
+                ctx.save();
+                ctx.globalAlpha = agent.life;
+                ctx.fillStyle = agent.color;
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = agent.color;
+                drawCursor(agent.x, agent.y, 13, Math.atan2(dy, dx) + Math.PI / 2);
+                ctx.font = "600 10px 'JetBrains Mono', monospace";
+                ctx.fillText(agent.name, agent.x + 10, agent.y + 14);
+                ctx.restore();
+            });
+            for (let i = agents.length - 1; i >= 0; i--) if (agents[i].life <= 0) agents.splice(i, 1);
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.008;
+                p.rotation += p.rotSpeed;
+                p.life -= p.decay;
+
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = p.color;
+                drawCursor(p.x, p.y, p.size, p.rotation);
+                if (p.label) {
+                    ctx.font = `600 ${Math.max(10, p.size * 1.45)}px 'JetBrains Mono', monospace`;
+                    ctx.textAlign = "left";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(p.label, p.x + p.size * 0.65, p.y - p.size * 0.55);
+                }
+                ctx.restore();
+            }
+
+            const consoleWidth = Math.min(520, canvas.width - 32);
+            const consoleX = 16;
+            const consoleY = canvas.height - 62;
+            const line = terminalLines[Math.floor(Date.now() / 5200) % terminalLines.length];
+            const visibleChars = Math.floor((Date.now() % 5200) / 55);
+            ctx.save();
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = "rgba(3, 9, 18, 0.88)";
+            ctx.strokeStyle = "rgba(34, 211, 238, 0.48)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(consoleX, consoleY, consoleWidth, 44, 8);
+            ctx.fill();
+            ctx.stroke();
+            ctx.font = "600 11px 'JetBrains Mono', monospace";
+            ctx.fillStyle = "#22d3ee";
+            const maxChars = Math.max(12, Math.floor((consoleWidth - 50) / 7));
+            ctx.fillText(`> ${line.slice(0, Math.min(visibleChars, maxChars))}`, consoleX + 12, consoleY + 27);
+            ctx.fillStyle = "#a3e635";
+            ctx.fillRect(Math.min(consoleX + 20 + visibleChars * 7, consoleX + consoleWidth - 16), consoleY + 15, 6, 16);
+            ctx.restore();
+            animationId = requestAnimationFrame(render);
+        };
+
+        render();
+
+        return () => {
+            cancelAnimationFrame(animationId);
+            window.removeEventListener("resize", resize);
+            window.removeEventListener("mousemove", onMouseMove);
+            window.removeEventListener("scroll", onScroll);
+        };
+    }, [enabled]);
+
+    if (!enabled) return null;
+    return (
+        <canvas ref={canvasRef} className="sparkle-canvas" aria-hidden="true" />
+    );
 }
 
-export default App
+function SpotlightPanel({ id, children }) {
+    const panelRef = useRef(null);
+
+    const handleMouseMove = (e) => {
+        const el = panelRef.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty("--card-x", `${e.clientX - rect.left}px`);
+        el.style.setProperty("--card-y", `${e.clientY - rect.top}px`);
+    };
+
+    return (
+        <div
+            id={id}
+            ref={panelRef}
+            className="spotlight-panel"
+            onMouseMove={handleMouseMove}
+        >
+            {children}
+        </div>
+    );
+}
+
+function App() {
+    const [count, setCount] = useState(32);
+    const [theme, setTheme] = useState("dark");
+    const [sparklesOn, setSparklesOn] = useState(true);
+    const [turboLed, setTurboLed] = useState(false);
+    const [copiedField, setCopiedField] = useState("");
+
+    // 3D Tilt Motion values for Isometric React + Vite Hero
+    const mouseX = useMotionValue(0);
+    const mouseY = useMotionValue(0);
+    const smoothX = useSpring(mouseX, { stiffness: 220, damping: 20 });
+    const smoothY = useSpring(mouseY, { stiffness: 220, damping: 20 });
+    const rotateX = useTransform(smoothY, [-0.5, 0.5], [18, -18]);
+    const rotateY = useTransform(smoothX, [-0.5, 0.5], [-22, 22]);
+
+    useEffect(() => {
+        document.documentElement.setAttribute("data-theme", theme);
+    }, [theme]);
+
+    useEffect(() => {
+        document.documentElement.style.setProperty(
+            "--led-speed",
+            turboLed ? "1.15s" : "3.2s",
+        );
+    }, [turboLed]);
+
+    const handleHeroMove = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        mouseX.set(nx);
+        mouseY.set(ny);
+    };
+
+    const handleHeroLeave = () => {
+        mouseX.set(0);
+        mouseY.set(0);
+    };
+
+    const triggerFireworks = (e) => {
+        setCount((c) => c + 1);
+        const x = e ? e.clientX / window.innerWidth : 0.5;
+        const y = e ? e.clientY / window.innerHeight : 0.5;
+        confetti({
+            particleCount: 48,
+            spread: 72,
+            origin: { x, y },
+            colors: SPARKLE_COLORS,
+        });
+    };
+
+    const copyText = (label, text) => {
+        navigator.clipboard?.writeText(text);
+        setCopiedField(label);
+        confetti({
+            particleCount: 28,
+            spread: 55,
+            origin: { y: 0.55 },
+            colors: SPARKLE_COLORS,
+        });
+        setTimeout(() => setCopiedField(""), 1800);
+    };
+
+    const fullSummary = `Họ tên: ${STUDENT_INFO.fullName} | MSSV: ${STUDENT_INFO.mssv} | STT: ${STUDENT_INFO.stt} | Lớp: ${STUDENT_INFO.className} | Ngành: ${STUDENT_INFO.major}`;
+
+    return (
+        <>
+            <div className="ambient-spotlight" aria-hidden="true" />
+            <CursorSparkleCanvas enabled={sparklesOn} />
+
+            {/* Top Interactive Status & Effect Bar */}
+            <header className="top-bar">
+                <div className="brand-chip">
+                    <span className="live-dot" />
+                    <img
+                        src={reactLogo}
+                        className="brand-react-logo"
+                        alt="React"
+                    />
+                    <span>TRIKUN <span className="brand-subtitle">/ DIGITAL PORTFOLIO</span></span>
+                </div>
+
+                <div className="top-controls">
+                    <button
+                        type="button"
+                        className={`ctrl-btn ${turboLed ? "active" : ""}`}
+                        onClick={() => setTurboLed((v) => !v)}
+                    >
+                        <Flame size={14} />
+                        {turboLed ? "Turbo LED: ON" : "Turbo LED"}
+                    </button>
+
+                    <button
+                        type="button"
+                        className={`ctrl-btn ${sparklesOn ? "active" : ""}`}
+                        onClick={() => setSparklesOn((v) => !v)}
+                    >
+                        <WandSparkles size={14} />
+                        {sparklesOn ? "Hạt lấp lánh: ON" : "Hạt lấp lánh: OFF"}
+                    </button>
+
+                    <button
+                        type="button"
+                        className="ctrl-btn"
+                        onClick={() =>
+                            setTheme((t) => (t === "dark" ? "light" : "dark"))
+                        }
+                    >
+                        {theme === "dark" ? (
+                            <Sun size={14} />
+                        ) : (
+                            <Moon size={14} />
+                        )}
+                        {theme === "dark"
+                            ? "Giao diện Sáng"
+                            : "Giao diện Cyber"}
+                    </button>
+                </div>
+            </header>
+
+            <div className="marquee" aria-label="Thông tin sinh viên và công nghệ">
+                <div className="marquee-track">
+                    {[0, 1].map((copy) => (
+                        <div className="marquee-group" key={copy} aria-hidden={copy === 1}>
+                            {MARQUEE_ITEMS.map((item) => (
+                                <span className="marquee-item" key={`${copy}-${item}`}>
+                                    <span className="marquee-star">✳</span>{item}
+                                </span>
+                            ))}
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {/* Main Center Hero (Preserving Vite Default #center Structure) */}
+            <section id="center">
+                <MotionDiv
+                    className="hero-perspective"
+                    onMouseMove={handleHeroMove}
+                    onMouseLeave={handleHeroLeave}
+                    onClick={triggerFireworks}
+                    animate={{ y: [0, -8, 0] }}
+                    transition={{
+                        duration: 4,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                    }}
+                    title="Rê chuột nghiêng 3D • Nhấn để bắn pháo hoa!"
+                >
+                    <MotionDiv
+                        className="hero"
+                        style={{ rotateX, rotateY }}
+                        whileHover={{ scale: 1.07 }}
+                    >
+                        <div className="hero-led-aura" />
+                        <div className="hero-orbit-ring" />
+                        <img
+                            src={heroImg}
+                            className="base"
+                            width="170"
+                            height="179"
+                            alt=""
+                        />
+                        <img
+                            src={reactLogo}
+                            className="framework"
+                            alt="React logo"
+                        />
+                        <img src={viteLogo} className="vite" alt="Vite logo" />
+                    </MotionDiv>
+                </MotionDiv>
+
+                <MotionDiv
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.55 }}
+                >
+                    <div className="led-pill">
+                        <Sparkles size={14} color="#fbbf24" />
+                        <span>
+                            Ngành {STUDENT_INFO.major} • Lớp{" "}
+                            {STUDENT_INFO.className} • STT #{STUDENT_INFO.stt}
+                        </span>
+                    </div>
+
+                    <div className="sparkle-title-wrap">
+                        {FLOATING_STARS.map((star, idx) => (
+                            <span
+                                key={idx}
+                                className="twinkle-star"
+                                style={{
+                                    top: star.top,
+                                    bottom: star.bottom,
+                                    left: star.left,
+                                    right: star.right,
+                                    color: star.color,
+                                    "--dur": star.dur,
+                                    "--delay": star.delay,
+                                }}
+                                aria-hidden="true"
+                            >
+                                <svg
+                                    width={star.size}
+                                    height={star.size}
+                                    viewBox="0 0 24 24"
+                                    fill="currentColor"
+                                >
+                                    <path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2L12 0Z" />
+                                </svg>
+                            </span>
+                        ))}
+
+                        <h1
+                            className="rainbow-sparkle-name"
+                            onClick={triggerFireworks}
+                            title="Rê chuột lên từng chữ cái!"
+                        >
+                            {Array.from(STUDENT_INFO.fullName).map(
+                                (char, index) =>
+                                    char === " " ? (
+                                        <span
+                                            key={index}
+                                            className="char-space"
+                                        >
+                                            &nbsp;
+                                        </span>
+                                    ) : (
+                                        <MotionSpan
+                                            key={index}
+                                            className="char-sparkle"
+                                            style={{ "--char-idx": index }}
+                                            whileHover={{
+                                                y: -12,
+                                                scale: 1.24,
+                                                rotate:
+                                                    index % 2 === 0 ? -6 : 6,
+                                            }}
+                                            transition={{
+                                                type: "spring",
+                                                stiffness: 420,
+                                                damping: 14,
+                                            }}
+                                        >
+                                            {char}
+                                        </MotionSpan>
+                                    ),
+                            )}
+                        </h1>
+                    </div>
+
+                    <p className="subtitle-shimmer">
+                        Xin chào! Mình là sinh viên ngành{" "}
+                        <span className="highlight-multicolor">
+                            {STUDENT_INFO.major}
+                        </span>{" "}
+                        — đam mê xây dựng giao diện Web hiện đại với{" "}
+                        <code>React</code> + <code>Vite</code> cùng hiệu ứng
+                        chuyển động tương tác.
+                    </p>
+                </MotionDiv>
+
+                {/* Interactive LED Student Badges */}
+                <div className="student-badges">
+                    <MotionDiv
+                        className="led-badge-card"
+                        style={{
+                            "--badge-c1": "#22d3ee",
+                            "--badge-c2": "#a855f7",
+                        }}
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => copyText("mssv", STUDENT_INFO.mssv)}
+                        title="Nhấn để sao chép MSSV"
+                    >
+                        <IdCard size={18} color="#22d3ee" />
+                        <span className="badge-label">MSSV:</span>
+                        <span className="badge-value">{STUDENT_INFO.mssv}</span>
+                        {copiedField === "mssv" ? (
+                            <span className="copied-toast">Đã chép!</span>
+                        ) : (
+                            <Copy size={14} opacity={0.65} />
+                        )}
+                    </MotionDiv>
+
+                    <MotionDiv
+                        className="led-badge-card"
+                        style={{
+                            "--badge-c1": "#fbbf24",
+                            "--badge-c2": "#f43f5e",
+                        }}
+                        whileTap={{ scale: 0.96 }}
+                        onClick={triggerFireworks}
+                    >
+                        <Hash size={18} color="#fbbf24" />
+                        <span className="badge-label">STT:</span>
+                        <span className="badge-value">{STUDENT_INFO.stt}</span>
+                    </MotionDiv>
+
+                    <MotionDiv
+                        className="led-badge-card"
+                        style={{
+                            "--badge-c1": "#ec4899",
+                            "--badge-c2": "#8b5cf6",
+                        }}
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() =>
+                            copyText("class", STUDENT_INFO.className)
+                        }
+                        title="Nhấn để sao chép Lớp"
+                    >
+                        <GraduationCap size={18} color="#ec4899" />
+                        <span className="badge-label">Lớp:</span>
+                        <span className="badge-value">
+                            {STUDENT_INFO.className}
+                        </span>
+                        {copiedField === "class" && (
+                            <span className="copied-toast">Đã chép!</span>
+                        )}
+                    </MotionDiv>
+
+          <MotionDiv
+            className="led-badge-card"
+            style={{ '--badge-c1': '#10b981', '--badge-c2': '#22d3ee' }}
+            whileTap={{ scale: 0.96 }}
+            onClick={triggerFireworks}
+          >
+            <Cpu size={18} color="#10b981" />
+            <span className="badge-label">Ngành:</span>
+            <span className="badge-value text-sans">{STUDENT_INFO.major}</span>
+          </MotionDiv>
+        </div>
+
+                {/* Preserved Vite Counter Button with Chasing LED & Fireworks */}
+                <div className="counter-actions">
+                    <MotionButton
+                        type="button"
+                        className="counter"
+                        whileTap={{ scale: 0.94 }}
+                        onClick={triggerFireworks}
+                    >
+                        <Zap size={18} color="#fbbf24" />
+                        <span>
+                            Bắn tim &amp; Năng lượng LED • Count is {count}
+                        </span>
+                    </MotionButton>
+                </div>
+            </section>
+
+            {/* Signature Vite Ticks Divider with Traveling RGB Laser */}
+            <div className="ticks">
+                <div className="laser-beam" />
+            </div>
+
+            {/* Preserved 2-Column #next-steps Grid with Mouse Spotlight Hover */}
+            <section id="next-steps">
+                <SpotlightPanel id="docs">
+                    <div className="panel-header">
+                        <div className="panel-icon-box">
+                            <UserCheck size={20} />
+                        </div>
+                        <div>
+                            <h2>Thông tin giới thiệu sinh viên</h2>
+                        </div>
+                    </div>
+                    <p className="panel-desc">
+                        Hồ sơ định danh học tập môn Ứng dụng Web — rê chuột lên
+                        từng dòng để xem hiệu ứng LED tương tác.
+                    </p>
+
+                    <div className="info-list">
+                        <div className="info-row">
+                            <span className="info-key">
+                                <Award size={16} color="#22d3ee" /> Họ và tên
+                            </span>
+                            <span className="info-val rainbow-text">
+                                {STUDENT_INFO.fullName}
+                            </span>
+                        </div>
+
+                        <div className="info-row">
+                            <span className="info-key">
+                                <IdCard size={16} color="#a855f7" /> Mã số sinh
+                                viên (MSSV)
+                            </span>
+                            <span className="info-val">
+                                {STUDENT_INFO.mssv}
+                            </span>
+                        </div>
+
+                        <div className="info-row">
+                            <span className="info-key">
+                                <Hash size={16} color="#fbbf24" /> Số thứ tự
+                                (STT)
+                            </span>
+                            <span className="info-val">
+                                #{STUDENT_INFO.stt}
+                            </span>
+                        </div>
+
+                        <div className="info-row">
+                            <span className="info-key">
+                                <BookOpen size={16} color="#f43f5e" /> Lớp sinh hoạt
+                            </span>
+                            <span className="info-val">
+                                {STUDENT_INFO.className}
+                            </span>
+                        </div>
+
+                        <div className="info-row">
+                            <span className="info-key">
+                                <Cpu size={16} color="#10b981" /> Chuyên ngành
+                            </span>
+                            <span className="info-val text-sans">
+                                {STUDENT_INFO.major}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="tech-tags">
+                        {TECH_STACK.map((tag) => (
+                            <span key={tag} className="tech-tag">
+                                ✦ {tag}
+                            </span>
+                        ))}
+                    </div>
+                </SpotlightPanel>
+
+                <SpotlightPanel id="social">
+                    <div className="panel-header">
+                        <div className="panel-icon-box">
+                            <Code2 size={20} color="#f43f5e" />
+                        </div>
+                        <div>
+                            <h2>Công nghệ &amp; Liên kết nhanh</h2>
+                        </div>
+                    </div>
+                    <p className="panel-desc">
+                        Kết hợp kiến trúc mặc định của Vite + React với thư viện
+                        Motion 3D, Canvas Sparkles và LED Conic CSS.
+                    </p>
+
+                    <div className="skill-bars">
+                        {SKILLS.map((skill) => (
+                            <div key={skill.label} className="skill-item">
+                                <div className="skill-top">
+                                    <span>{skill.label}</span>
+                                    <span className="highlight-multicolor">
+                                        {skill.level}
+                                    </span>
+                                </div>
+                                <div className="skill-track">
+                                    <MotionDiv
+                                        className="skill-fill"
+                                        initial={{ width: 0 }}
+                                        animate={{ width: skill.level }}
+                                        transition={{
+                                            duration: 1.2,
+                                            ease: "easeOut",
+                                        }}
+                                    />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <ul>
+                        <li>
+                            <button
+                                type="button"
+                                className="action-link"
+                                onClick={() => copyText("all", fullSummary)}
+                            >
+                                {copiedField === "all" ? (
+                                    <Check size={16} color="#10b981" />
+                                ) : (
+                                    <Copy size={16} color="#22d3ee" />
+                                )}
+                                {copiedField === "all"
+                                    ? "Đã chép hồ sơ!"
+                                    : "Chép toàn bộ thông tin"}
+                            </button>
+                        </li>
+                        <li>
+                            <a
+                                href="https://vite.dev/"
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                <img className="logo" src={viteLogo} alt="" />
+                                Explore Vite
+                            </a>
+                        </li>
+                        <li>
+                            <a
+                                href="https://react.dev/"
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                <img
+                                    className="button-icon"
+                                    src={reactLogo}
+                                    alt=""
+                                />
+                                React Docs
+                            </a>
+                        </li>
+                    </ul>
+                </SpotlightPanel>
+            </section>
+
+            <div className="ticks">
+                <div className="laser-beam" />
+            </div>
+
+            <footer id="spacer">
+                <span className="footer-signature">
+                    ✦{" "}
+                    <strong className="highlight-multicolor">
+                        {STUDENT_INFO.fullName}
+                    </strong>{" "}
+                    • MSSV: {STUDENT_INFO.mssv} • STT: {STUDENT_INFO.stt} •{" "}
+                    {STUDENT_INFO.className}
+                </span>
+                <span>
+                    Ngành {STUDENT_INFO.major} • Powered by React &amp; Vite
+                </span>
+            </footer>
+        </>
+    );
+}
+
+export default App;

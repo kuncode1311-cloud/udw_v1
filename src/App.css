@@ -1,98 +1,733 @@
-.counter {
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-  margin-bottom: 24px;
+/* Cursor Sparkle Canvas Overlay — non-intrusive so text stays 100% clear */
+.sparkle-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 30;
+}
 
-  &:hover {
-    border-color: var(--accent-border);
+/* Global Mouse-Following Ambient Spotlight */
+.ambient-spotlight {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    600px circle at var(--mouse-x, 50%) var(--mouse-y, 35%),
+    var(--spotlight-color),
+    transparent 65%
+  );
+}
+
+/* Top Vite-style Header Strip */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-solid);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.brand-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.brand-react-logo {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 10px;
+  background: #10152b;
+  border: 1px solid rgba(34, 211, 238, 0.55);
+  animation: brand-react-spin 12s linear infinite;
+  filter: drop-shadow(0 0 9px rgba(34, 211, 238, 0.75));
+}
+
+.brand-subtitle {
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+@keyframes brand-react-spin {
+  from {
+    transform: rotate(0deg);
   }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+  to {
+    transform: rotate(360deg);
   }
+}
+
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 10px #10b981, 0 0 18px #22d3ee;
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+
+.marquee {
+  overflow: hidden;
+  padding: 11px 0;
+  background: linear-gradient(90deg, #11152b, #171337 50%, #11152b);
+  border-bottom: 1px solid rgba(192, 132, 252, 0.28);
+  position: relative;
+  z-index: 1;
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+}
+
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+.marquee-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px;
+  color: var(--text-h);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  white-space: nowrap;
+}
+
+.marquee-star {
+  color: var(--accent-cyan);
+  font-size: 17px;
+  text-shadow: 0 0 12px var(--accent-cyan);
+}
+
+@keyframes marquee-scroll {
+  to { transform: translateX(-50%); }
+}
+
+@keyframes pulse-dot {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.7;
+  }
+}
+
+.top-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--row-bg);
+  color: var(--text-h);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.22s ease;
+}
+
+.ctrl-btn:hover {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
+  transform: translateY(-1px);
+}
+
+.ctrl-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--text-h);
+  box-shadow: 0 0 14px rgba(192, 132, 252, 0.32);
+}
+
+/* Center Hero Section (Preserving Vite Default Structure) */
+#center {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  place-content: center;
+  place-items: center;
+  flex-grow: 1;
+  padding: 40px 24px 36px;
+  position: relative;
+  background: var(--bg-elevated);
+
+  @media (max-width: 1024px) {
+    padding: 28px 18px 26px;
+    gap: 16px;
+  }
+}
+
+/* 3D Isometric React + Vite Hero with Orbiting LED Aura */
+.hero-perspective {
+  perspective: 1200px;
+  position: relative;
+  padding: 12px 28px 6px;
+  cursor: pointer;
 }
 
 .hero {
   position: relative;
+  width: 170px;
+  margin: 0 auto;
+}
 
-  .base,
-  .framework,
-  .vite {
-    inset-inline: 0;
-    margin: 0 auto;
+.hero-led-aura {
+  position: absolute;
+  inset: -16px -26px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from var(--led-angle),
+    #22d3ee,
+    #a855f7,
+    #f43f5e,
+    #fbbf24,
+    #10b981,
+    #22d3ee
+  );
+  filter: blur(28px);
+  opacity: 0.38;
+  z-index: -1;
+  animation: led-spin var(--led-speed, 3.2s) linear infinite;
+  transition: opacity 0.35s ease, filter 0.35s ease;
+}
+
+.hero-perspective:hover .hero-led-aura {
+  opacity: 0.72;
+  filter: blur(32px);
+}
+
+.hero-orbit-ring {
+  position: absolute;
+  width: 215px;
+  height: 92px;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%) rotateX(62deg);
+  border-radius: 50%;
+  border: 1.5px dashed rgba(34, 211, 238, 0.52);
+  box-shadow:
+    0 0 16px rgba(34, 211, 238, 0.25),
+    inset 0 0 16px rgba(168, 85, 247, 0.25);
+  pointer-events: none;
+  animation: orbit-pulse 4s ease-in-out infinite;
+}
+
+@keyframes orbit-pulse {
+  0%, 100% {
+    transform: translate(-50%, -50%) rotateX(62deg) rotateZ(0deg) scale(1);
   }
-
-  .base {
-    width: 170px;
-    position: relative;
-    z-index: 0;
+  50% {
+    transform: translate(-50%, -50%) rotateX(62deg) rotateZ(180deg) scale(1.06);
   }
+}
 
-  .framework,
-  .vite {
-    position: absolute;
-  }
+.hero .base,
+.hero .framework,
+.hero .vite {
+  inset-inline: 0;
+  margin: 0 auto;
+}
 
-  .framework {
-    z-index: 1;
-    top: 34px;
-    height: 28px;
+.hero .base {
+  width: 170px;
+  position: relative;
+  z-index: 0;
+  filter: drop-shadow(0 12px 22px rgba(168, 85, 247, 0.3));
+}
+
+.hero .framework,
+.hero .vite {
+  position: absolute;
+}
+
+.hero .framework {
+  z-index: 2;
+  top: 24px;
+  height: 44px;
+  filter: drop-shadow(0 0 13px rgba(0, 216, 255, 1));
+  animation: react-isometric-spin 10s linear infinite;
+}
+
+@keyframes react-isometric-spin {
+  0% {
     transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
+      scale(1.4) rotate(0deg);
   }
-
-  .vite {
-    z-index: 0;
-    top: 107px;
-    height: 26px;
-    width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
+  100% {
+    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
+      scale(1.4) rotate(360deg);
   }
 }
 
-#center {
+.hero .vite {
+  z-index: 1;
+  top: 107px;
+  height: 36px;
+  width: auto;
+  transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
+    scale(0.8);
+  filter: drop-shadow(0 0 8px rgba(170, 59, 255, 0.65));
+}
+
+/* Chasing RGB LED Top Greeting Pill — 100% Opaque Inner Background for Crisp Text */
+.led-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 20px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text-h);
+  background:
+    linear-gradient(var(--surface-solid), var(--surface-solid)) padding-box,
+    conic-gradient(
+      from var(--led-angle),
+      #22d3ee,
+      #a855f7,
+      #f43f5e,
+      #fbbf24,
+      #10b981,
+      #22d3ee
+    ) border-box;
+  border: 2px solid transparent;
+  animation: led-spin var(--led-speed, 3.2s) linear infinite;
+  box-shadow: 0 4px 20px rgba(168, 85, 247, 0.25);
+}
+
+/* Multicolor Sparkling & Crisp Readable Name Heading */
+.sparkle-title-wrap {
+  position: relative;
+  display: inline-block;
+  padding: 4px 22px;
+}
+
+.sparkle-title-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 10% 5%;
+  background: linear-gradient(90deg, #22d3ee, #a855f7, #f43f5e, #fbbf24);
+  filter: blur(36px);
+  opacity: 0.22;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.rainbow-sparkle-name {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+  margin: 6px 0 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.char-sparkle {
+  display: inline-block;
+  padding: 4px 1.5px;
+  line-height: 1.32;
+  color: var(--text-h);
+  transition: filter 0.2s ease;
+}
+
+@supports (-webkit-background-clip: text) or (background-clip: text) {
+  .char-sparkle {
+    background-image: linear-gradient(
+      90deg,
+      var(--rainbow-1) 0%,
+      var(--rainbow-2) 16%,
+      var(--rainbow-3) 32%,
+      var(--rainbow-4) 48%,
+      var(--rainbow-5) 64%,
+      var(--rainbow-6) 80%,
+      var(--rainbow-7) 92%,
+      var(--rainbow-1) 100%
+    );
+    background-size: 280% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    animation: rainbow-flow 4.2s linear infinite;
+    animation-delay: calc(var(--char-idx, 0) * -0.15s);
+  }
+}
+
+.char-sparkle:hover {
+  filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.75));
+}
+
+.char-space {
+  width: 16px;
+  display: inline-block;
+}
+
+@keyframes rainbow-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 280% 50%;
+  }
+}
+
+/* Floating Twinkling 4-Point Stars around Name (Positioned Outside Glyph Edges) */
+.twinkle-star {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  animation: star-twinkle var(--dur, 2.2s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+@keyframes star-twinkle {
+  0%, 100% {
+    transform: scale(0.35) rotate(0deg);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.15) rotate(90deg);
+    opacity: 1;
+  }
+}
+
+/* Subtitle Text — High Contrast & Clear */
+.subtitle-shimmer {
+  font-size: 17.5px;
+  font-weight: 500;
+  max-width: 700px;
+  margin: 0 auto 6px;
+  color: var(--text);
+  line-height: 1.65;
+}
+
+.highlight-multicolor {
+  font-weight: 800;
+  color: var(--accent-cyan);
+}
+
+@supports (-webkit-background-clip: text) or (background-clip: text) {
+  .highlight-multicolor {
+    background: linear-gradient(
+      90deg,
+      var(--rainbow-1),
+      var(--rainbow-3),
+      var(--rainbow-5),
+      var(--rainbow-6),
+      var(--rainbow-1)
+    );
+    background-size: 240% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    animation: rainbow-flow 5s linear infinite;
+  }
+}
+
+/* Student Info LED Badges Strip — Solid Opaque Inner Fill so Text Pops 100% */
+.student-badges {
   display: flex;
-  flex-direction: column;
-  gap: 25px;
-  place-content: center;
-  place-items: center;
-  flex-grow: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 8px 0 10px;
+  max-width: 940px;
+}
 
-  @media (max-width: 1024px) {
-    padding: 32px 20px 24px;
-    gap: 18px;
+.led-badge-card {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background:
+    linear-gradient(var(--surface-solid), var(--surface-solid)) padding-box,
+    conic-gradient(
+      from var(--led-angle),
+      var(--badge-c1, #22d3ee),
+      var(--badge-c2, #a855f7),
+      #fbbf24,
+      var(--badge-c1, #22d3ee)
+    ) border-box;
+  border: 2px solid transparent;
+  animation: led-spin var(--led-speed, 3.2s) linear infinite;
+  color: var(--text-h);
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+.led-badge-card:hover {
+  transform: translateY(-4px) scale(1.04);
+  background:
+    linear-gradient(var(--surface-solid-hover), var(--surface-solid-hover)) padding-box,
+    conic-gradient(
+      from var(--led-angle),
+      #22d3ee,
+      #a855f7,
+      #f43f5e,
+      #fbbf24,
+      #10b981,
+      #22d3ee
+    ) border-box;
+  box-shadow:
+    0 10px 26px -4px rgba(168, 85, 247, 0.42),
+    0 0 18px rgba(34, 211, 238, 0.35);
+}
+
+.badge-label {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.badge-value {
+  font-family: var(--mono);
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text-h);
+}
+
+.badge-value.text-sans {
+  font-family: var(--sans);
+}
+
+.copied-toast {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #065f46;
+  color: #ecfdf5;
+  border: 1px solid #34d399;
+}
+
+/* Upgraded Vite Counter Button — Solid Opaque Inner Gradient + Chasing LED Border */
+.counter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.counter {
+  position: relative;
+  font-family: var(--mono);
+  font-size: 15.5px;
+  font-weight: 800;
+  padding: 12px 26px;
+  border-radius: 12px;
+  color: var(--text-h);
+  background:
+    linear-gradient(135deg, var(--counter-fill-1), var(--counter-fill-2)) padding-box,
+    conic-gradient(
+      from var(--led-angle),
+      #22d3ee,
+      #a855f7,
+      #f43f5e,
+      #fbbf24,
+      #10b981,
+      #22d3ee
+    ) border-box;
+  border: 2.5px solid transparent;
+  animation: led-spin var(--led-speed, 2.6s) linear infinite;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.22s ease, box-shadow 0.25s ease;
+  box-shadow:
+    0 8px 24px -4px rgba(168, 85, 247, 0.35),
+    0 0 18px rgba(34, 211, 238, 0.22);
+}
+
+.counter::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 70%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.24),
+    transparent
+  );
+  transform: skewX(-24deg);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
+.counter:hover {
+  transform: translateY(-3px) scale(1.04);
+  box-shadow:
+    0 12px 32px -4px rgba(244, 63, 94, 0.45),
+    0 0 28px rgba(34, 211, 238, 0.48);
+}
+
+.counter:hover::after {
+  left: 145%;
+}
+
+.counter:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 3px;
+}
+
+/* Signature Vite Ticks + Traveling RGB Laser Line */
+.ticks {
+  position: relative;
+  width: 100%;
+  height: 1px;
+  background: var(--border);
+  overflow: visible;
+}
+
+.ticks::before,
+.ticks::after {
+  content: '';
+  position: absolute;
+  top: -4.5px;
+  border: 5px solid transparent;
+  z-index: 2;
+}
+
+.ticks::before {
+  left: 0;
+  border-left-color: var(--accent-cyan);
+}
+
+.ticks::after {
+  right: 0;
+  border-right-color: var(--accent-pink);
+}
+
+.laser-beam {
+  position: absolute;
+  inset: -1px 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.laser-beam::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -30%;
+  width: 30%;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #22d3ee,
+    #a855f7,
+    #f43f5e,
+    #fbbf24,
+    transparent
+  );
+  box-shadow: 0 0 12px #22d3ee, 0 0 20px #f43f5e;
+  animation: laser-sweep 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes laser-sweep {
+  0% {
+    left: -30%;
+  }
+  100% {
+    left: 105%;
   }
 }
 
+/* 2-Column Vite #next-steps Grid with Mouse-Tracking Radial Spotlight */
 #next-steps {
   display: flex;
-  border-top: 1px solid var(--border);
   text-align: left;
-
-  & > div {
-    flex: 1 1 0;
-    padding: 32px;
-    @media (max-width: 1024px) {
-      padding: 24px 20px;
-    }
-  }
-
-  .icon {
-    margin-bottom: 16px;
-    width: 22px;
-    height: 22px;
-  }
+  position: relative;
 
   @media (max-width: 1024px) {
     flex-direction: column;
-    text-align: center;
   }
+}
+
+.spotlight-panel {
+  flex: 1 1 0;
+  padding: 34px 32px;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-elevated);
+
+  @media (max-width: 1024px) {
+    padding: 26px 20px;
+  }
+}
+
+.spotlight-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    360px circle at var(--card-x, -200px) var(--card-y, -200px),
+    rgba(34, 211, 238, 0.13),
+    rgba(168, 85, 247, 0.08) 45%,
+    transparent 75%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.spotlight-panel:hover::before {
+  opacity: 1;
 }
 
 #docs {
@@ -104,81 +739,302 @@
   }
 }
 
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.panel-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    linear-gradient(var(--surface-solid), var(--surface-solid)) padding-box,
+    conic-gradient(from var(--led-angle), #22d3ee, #a855f7, #f43f5e, #22d3ee) border-box;
+  border: 2px solid transparent;
+  animation: led-spin 4s linear infinite;
+  color: var(--accent-cyan);
+  flex-shrink: 0;
+}
+
+.panel-desc {
+  color: var(--text);
+  font-size: 15.5px;
+  margin-bottom: 20px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Student Detail Rows inside #docs — Crisp Solid Contrast */
+.info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 16px;
+  border-radius: 10px;
+  background: var(--row-bg);
+  border: 1.5px solid var(--border);
+  transition: all 0.22s ease;
+  position: relative;
+  z-index: 1;
+}
+
+.info-row:hover {
+  transform: translateX(6px);
+  border-color: var(--accent-cyan);
+  background: var(--surface-solid-hover);
+  box-shadow: 0 6px 20px -4px rgba(34, 211, 238, 0.28);
+}
+
+.info-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14.5px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.info-val {
+  font-family: var(--mono);
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text-h);
+}
+
+.info-val.text-sans {
+  font-family: var(--sans);
+}
+
+.info-val.rainbow-text {
+  font-family: var(--sans);
+  font-weight: 800;
+  color: var(--text-h);
+}
+
+@supports (-webkit-background-clip: text) or (background-clip: text) {
+  .info-val.rainbow-text {
+    background: linear-gradient(
+      90deg,
+      var(--rainbow-1),
+      var(--rainbow-3),
+      var(--rainbow-5),
+      var(--rainbow-6)
+    );
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    animation: rainbow-flow 4s linear infinite;
+  }
+}
+
+/* Tech Skill Chips */
+.tech-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  position: relative;
+  z-index: 1;
+}
+
+.tech-tag {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--row-bg);
+  border: 1.5px solid var(--border);
+  color: var(--text-h);
+  transition: all 0.22s ease;
+  cursor: default;
+}
+
+.tech-tag:hover {
+  border-color: var(--accent-pink);
+  background: var(--surface-solid-hover);
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.35);
+  transform: translateY(-2px) scale(1.04);
+}
+
+/* Skill Progress LED Bars in Right Column */
+.skill-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 22px;
+  position: relative;
+  z-index: 1;
+}
+
+.skill-item {
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--row-bg);
+  border: 1.5px solid var(--border);
+  transition: border-color 0.25s ease, transform 0.25s ease;
+}
+
+.skill-item:hover {
+  border-color: var(--accent);
+  background: var(--surface-solid-hover);
+  transform: translateX(4px);
+}
+
+.skill-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-h);
+  margin-bottom: 7px;
+}
+
+.skill-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+
+.skill-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22d3ee, #a855f7, #f43f5e, #fbbf24);
+  background-size: 200% 100%;
+  animation: rainbow-flow 3s linear infinite;
+}
+
+/* Preserved #next-steps ul Links — Opaque Hover Fill + Chasing LED Border */
 #next-steps ul {
   list-style: none;
   padding: 0;
   display: flex;
-  gap: 8px;
-  margin: 32px 0 0;
-
-  .logo {
-    height: 18px;
-  }
-
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
-    display: flex;
-    padding: 6px 12px;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
-    }
-
-    a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
-  }
-}
-
-#spacer {
-  height: 88px;
-  border-top: 1px solid var(--border);
-  @media (max-width: 1024px) {
-    height: 48px;
-  }
-}
-
-.ticks {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 0;
   position: relative;
-  width: 100%;
+  z-index: 1;
+}
 
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: -4.5px;
-    border: 5px solid transparent;
+#next-steps ul .logo,
+#next-steps ul .button-icon {
+  height: 18px;
+  width: 18px;
+}
+
+#next-steps ul a,
+#next-steps ul button.action-link {
+  color: var(--text-h);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  font-weight: 700;
+  border-radius: 10px;
+  background: var(--row-bg);
+  border: 1.5px solid var(--border);
+  display: inline-flex;
+  padding: 9px 15px;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#next-steps ul a:hover,
+#next-steps ul button.action-link:hover {
+  transform: translateY(-3px);
+  background:
+    linear-gradient(var(--surface-solid-hover), var(--surface-solid-hover)) padding-box,
+    conic-gradient(
+      from var(--led-angle),
+      #22d3ee,
+      #a855f7,
+      #f43f5e,
+      #fbbf24,
+      #22d3ee
+    ) border-box;
+  border: 1.5px solid transparent;
+  box-shadow:
+    0 8px 22px -4px rgba(168, 85, 247, 0.38),
+    0 0 15px rgba(34, 211, 238, 0.32);
+}
+
+/* Preserved #spacer Footer with Glowing Signature */
+#spacer {
+  min-height: 76px;
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface-solid);
+
+  @media (max-width: 768px) {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+.footer-signature {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+@media (max-width: 600px) {
+  #spacer {
+    min-width: 0;
+    padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
   }
 
-  &::before {
-    left: 0;
-    border-left-color: var(--border);
+  .footer-signature {
+    max-width: 100%;
+    font-size: 12px;
+    line-height: 1.8;
   }
-  &::after {
-    right: 0;
-    border-right-color: var(--border);
+
+  #spacer > span:last-child {
+    max-width: 100%;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .top-bar {
+    padding: 12px 14px;
+  }
+
+  .top-controls {
+    width: 100%;
+    justify-content: center;
   }
 }
