@@ -1084,8 +1084,8 @@
     filter: brightness(1.2);
   }
   100% {
-    clip-path: inset(0 0 0 100%);
-    opacity: 0.08;
+    clip-path: inset(0 0 0 34%);
+    opacity: 0.42;
     filter: brightness(0.6);
   }
 }

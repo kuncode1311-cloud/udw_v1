@@ -158,9 +158,13 @@ function CursorSparkleCanvas({ enabled }) {
 
         const onScroll = () => {
             const now = Date.now();
+            const currentScrollY = window.scrollY;
+            if (currentScrollY !== previousScrollY) {
+                scrollDirection = currentScrollY > previousScrollY ? 1 : -1;
+                previousScrollY = currentScrollY;
+            }
             if (now - lastScrollAt < 240) return;
             lastScrollAt = now;
-            scrollDirection = window.scrollY >= previousScrollY ? 1 : -1;
 
             const targets = [...document.querySelectorAll("h1, h2, p, .info-row, .tech-tag")]
                 .map((element) => {
@@ -203,6 +207,7 @@ function CursorSparkleCanvas({ enabled }) {
                     if (scrollDirection < 0) {
                         target.classList.remove("swarm-build-in");
                         target.classList.add("swarm-fade-away");
+                        window.setTimeout(() => target.classList.remove("swarm-fade-away"), 900);
                         return;
                     }
                     target.classList.remove("swarm-fade-away", "swarm-build-in");
@@ -223,6 +228,8 @@ function CursorSparkleCanvas({ enabled }) {
         const buildWaves = window.setInterval(() => {
             if (agents.length < 8) {
                 lastScrollAt = 0;
+                scrollDirection = 1;
+                previousScrollY = window.scrollY;
                 onScroll();
             }
         }, 2800);
