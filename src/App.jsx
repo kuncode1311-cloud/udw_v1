@@ -86,8 +86,12 @@ function CursorSparkleCanvas({ enabled }) {
         if (!enabled) return;
         const canvas = canvasRef.current;
         if (!canvas) return;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         const ctx = canvas.getContext("2d");
         let animationId;
+        let viewportWidth = 0;
+        let viewportHeight = 0;
+        let pixelRatio = 1;
         const particles = [];
         const agents = [];
         const agentNames = ["Atlas", "Nova", "Pixel", "Orbit", "Echo", "Flux", "Kite", "Mira", "Byte", "Iris", "Zen", "Dash"];
@@ -99,14 +103,18 @@ function CursorSparkleCanvas({ enabled }) {
         ];
 
         const resize = () => {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
+            viewportWidth = window.innerWidth;
+            viewportHeight = window.innerHeight;
+            pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.round(viewportWidth * pixelRatio);
+            canvas.height = Math.round(viewportHeight * pixelRatio);
+            ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
         };
         resize();
         window.addEventListener("resize", resize);
 
         const spawnCursorTrail = (x, y) => {
-            const count = 4;
+            const count = 3;
             for (let i = 0; i < count; i++) {
                 const angle = Math.random() * Math.PI * 2;
                 const speed = 0.7 + Math.random() * 1.4;
@@ -120,15 +128,18 @@ function CursorSparkleCanvas({ enabled }) {
                     label: Math.random() < 0.24 ? SWARM_DATA[Math.floor(Math.random() * SWARM_DATA.length)] : "",
                     typeStart: Date.now(),
                     life: 1,
-                    decay: 0.022 + Math.random() * 0.008,
+                    decay: 0.028 + Math.random() * 0.008,
                     rotation: Math.random() * Math.PI,
                     rotSpeed: (Math.random() - 0.5) * 0.1,
                 });
             }
-            if (particles.length > 220) particles.splice(0, particles.length - 220);
+            if (particles.length > 150) particles.splice(0, particles.length - 150);
         };
 
         let lastScrollAt = 0;
+        let previousScrollY = window.scrollY;
+        let lastPointerX = -100;
+        let lastPointerY = -100;
         const onMouseMove = (e) => {
             document.documentElement.style.setProperty(
                 "--mouse-x",
@@ -138,12 +149,16 @@ function CursorSparkleCanvas({ enabled }) {
                 "--mouse-y",
                 `${e.clientY}px`,
             );
-            spawnCursorTrail(e.clientX, e.clientY);
+            if (Math.hypot(e.clientX - lastPointerX, e.clientY - lastPointerY) >= 7) {
+                spawnCursorTrail(e.clientX, e.clientY);
+                lastPointerX = e.clientX;
+                lastPointerY = e.clientY;
+            }
         };
 
         const onScroll = () => {
             const now = Date.now();
-            if (now - lastScrollAt < 110) return;
+            if (now - lastScrollAt < 420) return;
             lastScrollAt = now;
 
             const targets = [...document.querySelectorAll("h1, h2, p, .info-row, .tech-tag")]
@@ -151,18 +166,18 @@ function CursorSparkleCanvas({ enabled }) {
                     const rect = element.getBoundingClientRect();
                     return { rect, text: element.innerText?.trim().replace(/\s+/g, " ").slice(0, 18) };
                 })
-                .filter(({ rect, text }) => text && rect.bottom > 72 && rect.top < window.innerHeight - 82)
-                .slice(0, 10);
+                .filter(({ rect, text }) => text && rect.bottom > 72 && rect.top < viewportHeight - 82)
+                .slice(0, viewportWidth < 600 ? 3 : 6);
 
             targets.forEach(({ rect, text }, index) => {
                 const color = SPARKLE_COLORS[index % SPARKLE_COLORS.length];
                 agents.push({
-                    x: Math.random() * canvas.width,
-                    y: window.scrollY > (window.previousScrollY || 0) ? canvas.height - 8 : 8,
-                    tx: rect.left + Math.min(rect.width * (0.2 + Math.random() * 0.6), canvas.width - 24),
-                    ty: Math.min(canvas.height - 90, Math.max(30, rect.top + rect.height * 0.5)),
+                    x: Math.random() * viewportWidth,
+                    y: window.scrollY > previousScrollY ? viewportHeight - 8 : 8,
+                    tx: rect.left + Math.min(rect.width * (0.2 + Math.random() * 0.6), viewportWidth - 24),
+                    ty: Math.min(viewportHeight - 90, Math.max(30, rect.top + rect.height * 0.5)),
                     color,
-                    name: agentNames[(index + Math.floor(now / 110)) % agentNames.length],
+                    name: agentNames[(index + Math.floor(now / 420)) % agentNames.length],
                     text,
                     speed: 1.1 + Math.random() * 0.5,
                     phase: Math.random() * Math.PI * 2,
@@ -171,7 +186,7 @@ function CursorSparkleCanvas({ enabled }) {
                 });
             });
             if (agents.length > 36) agents.splice(0, agents.length - 36);
-            window.previousScrollY = window.scrollY;
+            previousScrollY = window.scrollY;
         };
 
         window.addEventListener("mousemove", onMouseMove);
@@ -190,7 +205,7 @@ function CursorSparkleCanvas({ enabled }) {
         };
 
         const render = () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.clearRect(0, 0, viewportWidth, viewportHeight);
 
             agents.forEach((agent) => {
                 const dx = agent.tx - agent.x;
@@ -200,7 +215,7 @@ function CursorSparkleCanvas({ enabled }) {
                 agent.y += dy * 0.075 * agent.speed + Math.sin(agent.phase) * 0.3;
                 if (Math.hypot(dx, dy) < 16 && !agent.rendered) {
                     agent.rendered = true;
-                    particles.push({ x: agent.tx, y: agent.ty, vx: 0, vy: -0.2, size: 8, color: agent.color, label: agent.text, typeStart: Date.now(), life: 1, decay: 0.009, rotation: 0, rotSpeed: 0 });
+                    if (particles.length < 150) particles.push({ x: agent.tx, y: agent.ty, vx: 0, vy: -0.2, size: 8, color: agent.color, label: agent.text, typeStart: Date.now(), life: 1, decay: 0.009, rotation: 0, rotSpeed: 0 });
                 }
                 agent.life = agent.rendered ? agent.life - 0.018 : agent.life;
 
@@ -249,20 +264,19 @@ function CursorSparkleCanvas({ enabled }) {
                 ctx.restore();
             }
 
-            const consoleWidth = Math.min(520, canvas.width - 32);
+            const consoleWidth = Math.min(520, viewportWidth - 32);
             const consoleX = 16;
-            const consoleY = canvas.height - 62;
+            const consoleY = viewportHeight - 62;
             const line = terminalLines[Math.floor(Date.now() / 5200) % terminalLines.length];
             const visibleChars = Math.floor((Date.now() % 5200) / 55);
             ctx.save();
-            ctx.globalAlpha = 0.9;
+            ctx.globalAlpha = agents.length ? 0.9 : 0;
             ctx.fillStyle = "rgba(3, 9, 18, 0.88)";
             ctx.strokeStyle = "rgba(34, 211, 238, 0.48)";
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.roundRect(consoleX, consoleY, consoleWidth, 44, 8);
-            ctx.fill();
-            ctx.stroke();
+            if (agents.length) { ctx.fill(); ctx.stroke(); }
             ctx.font = "600 11px 'JetBrains Mono', monospace";
             ctx.fillStyle = "#22d3ee";
             const maxChars = Math.max(12, Math.floor((consoleWidth - 50) / 7));
@@ -410,7 +424,7 @@ function App() {
                         onClick={() => setSparklesOn((v) => !v)}
                     >
                         <WandSparkles size={14} />
-                        {sparklesOn ? "Hạt lấp lánh: ON" : "Hạt lấp lánh: OFF"}
+                        {sparklesOn ? "Đàn con trỏ: ON" : "Đàn con trỏ: OFF"}
                     </button>
 
                     <button

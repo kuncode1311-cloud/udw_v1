@@ -1038,3 +1038,120 @@
     justify-content: center;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .brand-react-logo,
+  .hero-orbit-ring,
+  .skill-fill {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* ===== Mobile fixes for the lower half of the page ===== */
+#root {
+  overflow-x: clip;
+}
+
+@media (max-width: 600px) {
+  #next-steps,
+  .spotlight-panel {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .spotlight-panel {
+    padding: 22px 14px;
+  }
+
+  .panel-header h2 {
+    font-size: 18px;
+    line-height: 1.35;
+  }
+
+  .panel-desc {
+    font-size: 14.5px;
+    margin-bottom: 16px;
+  }
+
+  /* Info rows: label on top, value below, never overflow */
+  .info-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 10px 12px;
+  }
+
+  .info-key {
+    font-size: 13.5px;
+  }
+
+  .info-val {
+    font-size: 15px;
+    padding-left: 25px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Disable sideways hover shift (causes horizontal overflow on touch) */
+  .info-row:hover,
+  .skill-item:hover {
+    transform: none;
+  }
+
+  .skill-item {
+    padding: 10px 12px;
+  }
+
+  .skill-top {
+    font-size: 13px;
+    align-items: flex-start;
+  }
+
+  .skill-top > span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .skill-top > span:last-child {
+    flex-shrink: 0;
+  }
+
+  .tech-tag {
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+
+  /* Link buttons: full-width stacked, centered */
+  #next-steps ul {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #next-steps ul li {
+    width: 100%;
+  }
+
+  #next-steps ul a,
+  #next-steps ul button.action-link {
+    width: 100%;
+    justify-content: center;
+    font-size: 14px;
+  }
+
+  #next-steps ul a:hover,
+  #next-steps ul button.action-link:hover {
+    transform: none;
+  }
+
+  /* Badges in hero: keep inside the screen */
+  .student-badges {
+    width: 100%;
+  }
+
+  .led-badge-card {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
