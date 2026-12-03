@@ -1174,19 +1174,25 @@
    giúp trình duyệt không phải vẽ lại trang khi cuộn.
    ===================================================================== */
 
-/* --- Hiệu ứng xây từng div mượt mà khi trỏ chuột hướng tới (GPU only, không clip-path) --- */
-.div-pending {
-  opacity: 0;
-  transform: translate3d(0, var(--build-y, 18px), 0) scale(0.97);
+/* --- Hiệu ứng ẩn/hiện lặp lại mượt mà trên tất cả vùng khi cuộn lên & xuống (GPU only) --- */
+.scroll-fx {
+  transition:
+    opacity 0.48s cubic-bezier(0.16, 1, 0.3, 1) var(--build-delay, 0ms),
+    transform 0.56s cubic-bezier(0.16, 1, 0.3, 1) var(--build-delay, 0ms),
+    box-shadow 0.45s ease;
   will-change: opacity, transform;
 }
 
-.div-pending.div-built {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-  transition:
-    opacity 0.52s cubic-bezier(0.16, 1, 0.3, 1) var(--build-delay, 0ms),
-    transform 0.58s cubic-bezier(0.16, 1, 0.3, 1) var(--build-delay, 0ms);
+.scroll-fx.is-hidden {
+  opacity: 0;
+  transform: translate3d(0, var(--build-y, 22px), 0) scale(0.96);
+  pointer-events: none;
+  transition-delay: 0ms;
+  transition-duration: 0.34s;
+}
+
+.hero-build-slot {
+  display: inline-block;
 }
 
 /* --- Logo trung tâm nổi nhẹ (dùng CSS thay vì JS) --- */
@@ -1369,7 +1375,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .div-pending {
+  .scroll-fx.is-hidden {
     opacity: 1;
     transform: none;
   }
@@ -1464,7 +1470,7 @@
 }
 
 /* Lóe sáng hologram nhẹ khi đàn trỏ vừa xây xong 1 div */
-.div-pending.div-built {
+.scroll-fx.is-just-built {
   box-shadow:
     0 0 0 1px rgba(34, 211, 238, 0.42),
     0 10px 26px -6px rgba(168, 85, 247, 0.34);

@@ -15,7 +15,6 @@ import {
     Copy,
     Cpu,
     Crown,
-    Flame,
     GraduationCap,
     Hash,
     IdCard,
@@ -23,7 +22,6 @@ import {
     Sparkles,
     Sun,
     UserCheck,
-    WandSparkles,
     Zap,
 } from "lucide-react";
 import heroImg from "./assets/hero.png";
@@ -62,7 +60,7 @@ const TERMINAL_LINES = [
     "REACT + VITE // GIAO DIỆN SẴN SÀNG",
 ];
 const SCROLL_TARGET_SELECTOR =
-    "#next-steps .panel-header, #next-steps .panel-desc, #next-steps .info-row, #next-steps .skill-item, #next-steps .tech-tag, #next-steps ul li, #spacer";
+    "#center .hero-build-slot, #center .led-pill, #center .sparkle-title-wrap, #center .vip-role-rotator, #center .subtitle-shimmer, #center .led-badge-card, #center .counter-actions, #next-steps .panel-header, #next-steps .panel-desc, #next-steps .info-row, #next-steps .skill-item, #next-steps .tech-tag, #next-steps ul li, #spacer";
 
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 const quad = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
@@ -105,22 +103,16 @@ const VIP_ROLES = [
 ];
 
 /*
- * Lớp Canvas hiệu ứng con trỏ chuột 60fps:
+ * Lớp Canvas hiệu ứng con trỏ chuột VIP 60fps:
  *  - Đuôi con trỏ khi rê & nhấn chuột: mũi tên trỏ nhiều màu, sao 4 cánh và mã code nhỏ.
- *  - Khi cuộn xuống từng div/thành phần: đàn trỏ chuột bay từ ngoài hướng thẳng
- *    vào đúng div đó (kèm tia dẫn hướng mảnh) để xây nên thông tin mượt mà bằng
- *    opacity + transform trên GPU — không dùng clip-path nên không bao giờ bị vỡ/cắt chữ.
+ *  - Áp dụng cho TẤT CẢ các vùng (#center, #next-steps, #spacer): cuộn ra khỏi màn hình
+ *    sẽ ẩn bớt mượt mà, cuộn vào lại là đàn trỏ bay hướng thẳng vào từng div để render ra
+ *    liên tục lặp đi lặp lại không giới hạn (GPU transform + opacity, không clip-path).
  */
-function CursorSparkleCanvas({ enabled, vipDense }) {
+function CursorSparkleCanvas() {
     const canvasRef = useRef(null);
-    const vipRef = useRef(vipDense);
 
     useEffect(() => {
-        vipRef.current = vipDense;
-    }, [vipDense]);
-
-    useEffect(() => {
-        if (!enabled) return;
         const canvas = canvasRef.current;
         if (!canvas) return;
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -176,45 +168,47 @@ function CursorSparkleCanvas({ enabled, vipDense }) {
                     rotSpeed: (Math.random() - 0.5) * 0.1,
                 });
             }
-            const maxParticles = vipRef.current ? 190 : 100;
-            if (particles.length > maxParticles) {
-                particles.splice(0, particles.length - maxParticles);
+            if (particles.length > 190) {
+                particles.splice(0, particles.length - 190);
             }
             ensureLoop();
         };
 
-        // ---------- Đuôi trỏ bám theo con trỏ chuột của người dùng ----------
+        // ---------- Đuôi trỏ bám theo con trỏ chuột (full VIP) ----------
         let lastX = -100;
         let lastY = -100;
         const onPointerMove = (e) => {
             if (e.pointerType !== "mouse") return;
-            const minDist = vipRef.current ? 7 : 12;
-            if (Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) < minDist) return;
+            if (Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) < 7) return;
             lastX = e.clientX;
             lastY = e.clientY;
-            spawnCursorTrail(e.clientX, e.clientY, vipRef.current ? 5 : 3, 1.05, true);
+            spawnCursorTrail(e.clientX, e.clientY, 5, 1.05, true);
         };
 
         const onClick = (e) => {
-            spawnCursorTrail(e.clientX, e.clientY, vipRef.current ? 22 : 12, 2.1, true);
+            spawnCursorTrail(e.clientX, e.clientY, 22, 2.1, true);
         };
 
-        // ---------- Đàn trỏ bay hướng về từng div để xây nên thông tin khi cuộn lên/xuống ----------
+        // ---------- Hệ thống ẩn/hiện lặp lại trên TẤT CẢ các vùng khi cuộn lên & xuống ----------
         const buildTargets = [...document.querySelectorAll(SCROLL_TARGET_SELECTOR)];
-        const elTimers = new WeakMap();
+        const flashTimers = new WeakMap();
 
-        const clearElTimer = (el) => {
-            const id = elTimers.get(el);
+        const clearFlashTimer = (el) => {
+            const id = flashTimers.get(el);
             if (id) {
                 window.clearTimeout(id);
                 timers.delete(id);
-                elTimers.delete(el);
+                flashTimers.delete(el);
             }
         };
 
+        buildTargets.forEach((el) => {
+            el.classList.add("scroll-fx");
+        });
+
         const spawnBuildersForDiv = (rect, delayMs, order, dir = 1) => {
             const sy = window.scrollY;
-            const count = vw < 600 ? 2 : vipRef.current ? 4 : 2;
+            const count = vw < 600 ? 2 : 4;
             const now = performance.now();
 
             for (let k = 0; k < count; k++) {
@@ -248,51 +242,52 @@ function CursorSparkleCanvas({ enabled, vipDense }) {
                     fade: 1,
                 });
             }
-            const maxAgents = vipRef.current ? 42 : 20;
-            if (agents.length > maxAgents) agents.splice(0, agents.length - maxAgents);
+            if (agents.length > 42) agents.splice(0, agents.length - 42);
             ensureLoop();
         };
-
-        // Đánh dấu các phần tử ngoài màn hình lúc đầu để chờ đàn trỏ bay tới xây khi cuộn
-        const foldLimit = window.innerHeight * 0.93;
-        buildTargets.forEach((el) => {
-            const rect = el.getBoundingClientRect();
-            if (rect.top > foldLimit || rect.bottom < 0) {
-                el.classList.add("div-pending");
-            }
-        });
 
         let hasScrolled = window.scrollY > 4;
         let prevScrollY = window.scrollY;
         let scrollDir = 1;
+        let settleTimer = 0;
 
         const revealDiv = (el, rect, delay, order, dir) => {
-            clearElTimer(el);
+            clearFlashTimer(el);
             el.style.setProperty("--build-delay", `${delay}ms`);
-            el.style.setProperty("--build-y", dir > 0 ? "18px" : "-18px");
-            if (!el.classList.contains("div-pending")) {
-                el.classList.add("div-pending");
-            }
-            el.classList.remove("div-built");
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    el.classList.add("div-built");
-                });
-            });
+            el.classList.remove("is-hidden");
+            el.classList.add("is-just-built");
+
             const id = window.setTimeout(() => {
                 timers.delete(id);
-                elTimers.delete(el);
-                el.classList.remove("div-pending", "div-built");
+                flashTimers.delete(el);
+                el.classList.remove("is-just-built");
                 el.style.removeProperty("--build-delay");
-                el.style.removeProperty("--build-y");
-            }, delay + 720);
+            }, delay + 680);
             timers.add(id);
-            elTimers.set(el, id);
+            flashTimers.set(el, id);
 
             if (rect.width > 0 && rect.height > 0) {
                 spawnBuildersForDiv(rect, delay, order, dir);
             }
         };
+
+        const hideDiv = (el, top) => {
+            clearFlashTimer(el);
+            el.classList.remove("is-just-built");
+            el.style.removeProperty("--build-delay");
+            el.style.setProperty("--build-y", top < 0 ? "-22px" : "22px");
+            el.classList.add("is-hidden");
+        };
+
+        // Khởi tạo trạng thái ban đầu: vùng đang nằm trong màn hình thì hiện sẵn, vùng ngoài thì ẩn chờ cuộn
+        const foldLimit = window.innerHeight * 0.95;
+        buildTargets.forEach((el) => {
+            const rect = el.getBoundingClientRect();
+            if (rect.top > foldLimit || rect.bottom < 0) {
+                el.style.setProperty("--build-y", rect.bottom < 0 ? "-22px" : "22px");
+                el.classList.add("is-hidden");
+            }
+        });
 
         const observer = new IntersectionObserver(
             (entries) => {
@@ -300,30 +295,41 @@ function CursorSparkleCanvas({ enabled, vipDense }) {
                 entries.forEach((entry) => {
                     const el = entry.target;
                     if (!entry.isIntersecting) {
-                        // Khi div cuộn ra hẳn khỏi màn hình, reset về chờ xây lại cho lượt lướt lên/xuống tiếp theo
+                        // Chỉ ẩn bớt khi div đi ra khỏi màn hình trong lúc người dùng đã cuộn
                         if (hasScrolled || window.scrollY > 4) {
-                            clearElTimer(el);
-                            el.classList.remove("div-built");
-                            el.classList.add("div-pending");
+                            hideDiv(el, entry.boundingClientRect.top);
                         }
                         return;
                     }
 
+                    if (!el.classList.contains("is-hidden")) return;
+
                     if (hasScrolled || window.scrollY > 4) {
                         hasScrolled = true;
-                        const delay = Math.min(order * 65, 260);
-                        revealDiv(el, entry.boundingClientRect, delay, order, scrollDir);
+                        const delay = Math.min(order * 60, 240);
+                        const dir = entry.boundingClientRect.top < vh * 0.4 ? -1 : scrollDir;
+                        revealDiv(el, entry.boundingClientRect, delay, order, dir);
                         order++;
                     } else {
-                        clearElTimer(el);
-                        el.classList.remove("div-pending", "div-built");
+                        el.classList.remove("is-hidden", "is-just-built");
                     }
                 });
             },
-            { threshold: 0.02, rootMargin: "0px" },
+            { threshold: 0.04, rootMargin: "0px" },
         );
 
         buildTargets.forEach((el) => observer.observe(el));
+
+        // Đảm bảo an toàn: sau khi ngừng cuộn hoặc kéo về sát đỉnh/đáy, mọi div đang trong màn hình đều hiện rõ 100%
+        const ensureVisibleOnScreen = () => {
+            buildTargets.forEach((el, idx) => {
+                if (!el.classList.contains("is-hidden")) return;
+                const r = el.getBoundingClientRect();
+                if (r.bottom > 10 && r.top < vh - 10) {
+                    revealDiv(el, r, Math.min(idx * 30, 150), idx, scrollDir);
+                }
+            });
+        };
 
         const onScroll = () => {
             const currentSY = window.scrollY;
@@ -332,6 +338,17 @@ function CursorSparkleCanvas({ enabled, vipDense }) {
                 prevScrollY = currentSY;
             }
             if (currentSY > 4) hasScrolled = true;
+
+            if (settleTimer) {
+                window.clearTimeout(settleTimer);
+                timers.delete(settleTimer);
+            }
+            settleTimer = window.setTimeout(() => {
+                timers.delete(settleTimer);
+                settleTimer = 0;
+                ensureVisibleOnScreen();
+            }, 140);
+            timers.add(settleTimer);
         };
 
         window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -550,14 +567,13 @@ function CursorSparkleCanvas({ enabled, vipDense }) {
             window.removeEventListener("click", onClick);
             window.removeEventListener("scroll", onScroll);
             buildTargets.forEach((el) => {
-                el.classList.remove("div-pending", "div-built");
+                el.classList.remove("scroll-fx", "is-hidden", "is-just-built");
                 el.style.removeProperty("--build-delay");
                 el.style.removeProperty("--build-y");
             });
         };
-    }, [enabled]);
+    }, []);
 
-    if (!enabled) return null;
     return (
         <canvas ref={canvasRef} className="sparkle-canvas" aria-hidden="true" />
     );
@@ -630,10 +646,7 @@ function SpotlightPanel({ id, children }) {
 function App() {
     const [count, setCount] = useState(32);
     const [theme, setTheme] = useState("dark");
-    const [turboLed, setTurboLed] = useState(true);
-    const [vipDense, setVipDense] = useState(true);
     const [roleIdx, setRoleIdx] = useState(0);
-    const sparklesOn = true;
     const [copiedField, setCopiedField] = useState("");
 
     // Giá trị nghiêng 3D bằng Motion cho khối logo React + Vite
@@ -651,12 +664,10 @@ function App() {
     const { scrollYProgress } = useScroll();
     const smoothProgress = useSpring(scrollYProgress, { stiffness: 260, damping: 28 });
 
+    // Bật sẵn tốc độ LED Turbo VIP mặc định
     useEffect(() => {
-        document.documentElement.style.setProperty(
-            "--led-speed",
-            turboLed ? "0.95s" : "2.4s",
-        );
-    }, [turboLed]);
+        document.documentElement.style.setProperty("--led-speed", "0.95s");
+    }, []);
 
     useEffect(() => {
         const timer = window.setInterval(() => {
@@ -690,24 +701,6 @@ function App() {
         });
     };
 
-    const triggerVipShower = () => {
-        setCount((c) => c + 3);
-        confetti({
-            particleCount: 45,
-            angle: 60,
-            spread: 65,
-            origin: { x: 0.08, y: 0.65 },
-            colors: SPARKLE_COLORS,
-        });
-        confetti({
-            particleCount: 45,
-            angle: 120,
-            spread: 65,
-            origin: { x: 0.92, y: 0.65 },
-            colors: SPARKLE_COLORS,
-        });
-    };
-
     const copyText = (label, text, e) => {
         navigator.clipboard?.writeText(text);
         setCopiedField(label);
@@ -733,9 +726,9 @@ function App() {
                 style={{ scaleX: smoothProgress }}
                 aria-hidden="true"
             />
-            <CursorSparkleCanvas enabled={sparklesOn} vipDense={vipDense} />
+            <CursorSparkleCanvas />
 
-            {/* Thanh trạng thái & nút điều khiển VIP phía trên */}
+            {/* Thanh trạng thái VIP phía trên (bật full mặc định, chỉ giữ nút đổi giao diện) */}
             <header className="top-bar">
                 <div className="brand-chip">
                     <span className="live-dot" />
@@ -751,36 +744,6 @@ function App() {
                 </div>
 
                 <div className="top-controls">
-                    <button
-                        type="button"
-                        className={`ctrl-btn ${turboLed ? "active" : ""}`}
-                        onClick={() => setTurboLed((v) => !v)}
-                        title="Bật/tắt tốc độ LED Turbo"
-                    >
-                        <Flame size={14} color={turboLed ? "#fbbf24" : "currentColor"} />
-                        {turboLed ? "LED Turbo" : "LED Êm"}
-                    </button>
-
-                    <button
-                        type="button"
-                        className={`ctrl-btn ${vipDense ? "active" : ""}`}
-                        onClick={() => setVipDense((v) => !v)}
-                        title="Đổi mật độ đàn trỏ chuột"
-                    >
-                        <WandSparkles size={14} color={vipDense ? "#22d3ee" : "currentColor"} />
-                        {vipDense ? "Trỏ: Siêu VIP" : "Trỏ: Nhẹ"}
-                    </button>
-
-                    <button
-                        type="button"
-                        className="ctrl-btn vip-fire-btn"
-                        onClick={triggerVipShower}
-                        title="Bắn pháo hoa VIP hai bên"
-                    >
-                        <Sparkles size={14} color="#f43f5e" />
-                        Pháo hoa
-                    </button>
-
                     <button
                         type="button"
                         className="ctrl-btn"
@@ -816,35 +779,37 @@ function App() {
 
             {/* Khối trung tâm Hero (giữ cấu trúc mặc định #center của Vite) */}
             <section id="center">
-                <MotionDiv
-                    className="hero-perspective"
-                    onMouseMove={handleHeroMove}
-                    onMouseLeave={handleHeroLeave}
-                    onClick={triggerFireworks}
-                    title="Rê chuột nghiêng 3D • Nhấn để bắn pháo hoa!"
-                >
+                <div className="hero-build-slot">
                     <MotionDiv
-                        className="hero"
-                        style={{ rotateX, rotateY }}
-                        whileHover={{ scale: 1.07 }}
+                        className="hero-perspective"
+                        onMouseMove={handleHeroMove}
+                        onMouseLeave={handleHeroLeave}
+                        onClick={triggerFireworks}
+                        title="Rê chuột nghiêng 3D • Nhấn để bắn pháo hoa!"
                     >
-                        <div className="hero-led-aura" />
-                        <div className="hero-orbit-ring" />
-                        <img
-                            src={heroImg}
-                            className="base"
-                            width="170"
-                            height="179"
-                            alt=""
-                        />
-                        <img
-                            src={reactLogo}
-                            className="framework"
-                            alt="React logo"
-                        />
-                        <img src={viteLogo} className="vite" alt="Vite logo" />
+                        <MotionDiv
+                            className="hero"
+                            style={{ rotateX, rotateY }}
+                            whileHover={{ scale: 1.07 }}
+                        >
+                            <div className="hero-led-aura" />
+                            <div className="hero-orbit-ring" />
+                            <img
+                                src={heroImg}
+                                className="base"
+                                width="170"
+                                height="179"
+                                alt=""
+                            />
+                            <img
+                                src={reactLogo}
+                                className="framework"
+                                alt="React logo"
+                            />
+                            <img src={viteLogo} className="vite" alt="Vite logo" />
+                        </MotionDiv>
                     </MotionDiv>
-                </MotionDiv>
+                </div>
 
                 <div>
                     <div className="led-pill">
