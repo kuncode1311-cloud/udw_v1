@@ -51,7 +51,7 @@ const SPARKLE_COLORS = [
 ];
 // Các ký tự mã nguồn lấp lánh bay theo con trỏ chuột
 const SWARM_DATA = ["01", "10", "</>", "{ }", "const", "=>", "UI", "API"];
-const AGENT_NAMES = ["Atlas", "Nova", "Pixel", "Orbit", "Echo", "Flux", "Kite", "Mira", "Byte", "Iris"];
+const AGENT_NAMES = ["Atlas", "Nova", "Pixel", "Orbit", "Echo", "Flux", "Kite", "Mira", "Byte", "Iris", "Zen", "Dash"];
 const TERMINAL_LINES = [
     "ĐANG ĐỒNG BỘ GIAO DIỆN // LÊ MINH TRÍ",
     "const yTuong = sangTao.map(hienThucHoa)",
@@ -159,8 +159,8 @@ function CursorSparkleCanvas({ enabled }) {
                     rotSpeed: (Math.random() - 0.5) * 0.1,
                 });
             }
-            if (particles.length > 72) {
-                particles.splice(0, particles.length - 72);
+            if (particles.length > 170) {
+                particles.splice(0, particles.length - 170);
             }
             ensureLoop();
         };
@@ -170,17 +170,17 @@ function CursorSparkleCanvas({ enabled }) {
         let lastY = -100;
         const onPointerMove = (e) => {
             if (e.pointerType !== "mouse") return;
-            if (Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) < 13) return;
+            if (Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) < 8) return;
             lastX = e.clientX;
             lastY = e.clientY;
-            spawnCursorTrail(e.clientX, e.clientY, 2, 0.9, true);
+            spawnCursorTrail(e.clientX, e.clientY, 4, 1.0, true);
         };
 
         const onClick = (e) => {
-            spawnCursorTrail(e.clientX, e.clientY, 10, 1.8, true);
+            spawnCursorTrail(e.clientX, e.clientY, 18, 2.0, true);
         };
 
-        // ---------- Đàn trỏ bay nhẹ khi cuộn (không che/cắt chữ thật) ----------
+        // ---------- Đàn trỏ bay nhiều như lúc đầu khi cuộn (không che/cắt chữ thật) ----------
         const scrollTargets = [...document.querySelectorAll(SCROLL_TARGET_SELECTOR)];
         let prevScrollY = window.scrollY;
         let scrollDir = 1;
@@ -194,33 +194,44 @@ function CursorSparkleCanvas({ enabled }) {
                 prevScrollY = currentSY;
             }
             if (currentSY <= 4) return;
-            if (now - lastScrollAt < 320) return;
+            if (now - lastScrollAt < 200) return;
             lastScrollAt = now;
 
-            const maxAgents = vw < 600 ? 2 : 4;
-            let spawned = 0;
-            for (let i = 0; i < scrollTargets.length && spawned < maxAgents; i++) {
-                if (Math.random() > 0.55 && i < scrollTargets.length - maxAgents) continue;
+            const maxTargets = vw < 600 ? 5 : 8;
+            const visibleRects = [];
+            for (let i = 0; i < scrollTargets.length && visibleRects.length < maxTargets; i++) {
                 const rect = scrollTargets[i].getBoundingClientRect();
-                if (rect.bottom < 70 || rect.top > vh - 70 || rect.width <= 0) continue;
-
-                const color = SPARKLE_COLORS[(spawned + ((now / 320) | 0)) % SPARKLE_COLORS.length];
-                const edgeX = rect.left + rect.width * (0.12 + Math.random() * 0.76);
-                agents.push({
-                    x: Math.random() * vw,
-                    y: scrollDir > 0 ? currentSY + vh - 10 : currentSY + 12,
-                    tx: Math.min(vw - 36, Math.max(20, edgeX)),
-                    ty: currentSY + Math.min(vh - 86, Math.max(48, rect.top + rect.height * 0.5)),
-                    color,
-                    name: AGENT_NAMES[(spawned + ((now / 320) | 0)) % AGENT_NAMES.length],
-                    speed: 1.35 + Math.random() * 0.45,
-                    phase: Math.random() * Math.PI * 2,
-                    life: 1,
-                    landed: false,
-                });
-                spawned++;
+                if (rect.bottom >= 64 && rect.top <= vh - 72 && rect.width > 0) {
+                    visibleRects.push(rect);
+                }
             }
-            if (agents.length > 12) agents.splice(0, agents.length - 12);
+
+            visibleRects.forEach((rect, idx) => {
+                const layers = scrollDir > 0 ? (vw < 600 ? 2 : 3) : 2;
+                for (let layer = 0; layer < layers; layer++) {
+                    const color = SPARKLE_COLORS[(idx + layer) % SPARKLE_COLORS.length];
+                    const edgeX = rect.left + rect.width * (0.12 + Math.random() * 0.76);
+                    agents.push({
+                        x: Math.random() * vw,
+                        y: scrollDir > 0 ? currentSY + vh - 8 : currentSY + 12,
+                        tx: Math.min(vw - 28, Math.max(16, edgeX)),
+                        ty:
+                            currentSY +
+                            Math.min(
+                                vh - 84,
+                                Math.max(40, rect.top + rect.height * 0.5 + (layer - 1) * 9),
+                            ),
+                        color,
+                        name: AGENT_NAMES[(idx + layer + ((now / 200) | 0)) % AGENT_NAMES.length],
+                        speed: 1.3 + Math.random() * 0.6,
+                        phase: Math.random() * Math.PI * 2,
+                        life: 1,
+                        landed: false,
+                    });
+                }
+            });
+
+            if (agents.length > 36) agents.splice(0, agents.length - 36);
             if (agents.length) ensureLoop();
         };
 
@@ -277,24 +288,27 @@ function CursorSparkleCanvas({ enabled }) {
 
                 if (Math.hypot(dx, dy) < 18 && !a.landed) {
                     a.landed = true;
-                    if (particles.length < 64) {
-                        particles.push({
-                            x: a.tx,
-                            y: a.ty,
-                            vx: (Math.random() - 0.5) * 0.8,
-                            vy: -0.35,
-                            size: 5,
-                            kind: "star",
-                            color: a.color,
-                            label: SWARM_DATA[(Math.random() * SWARM_DATA.length) | 0],
-                            life: 1,
-                            decay: 0.02,
-                            rotation: 0,
-                            rotSpeed: 0.08,
-                        });
+                    if (particles.length < 160) {
+                        for (let k = 0; k < 3; k++) {
+                            const angle = (Math.PI * 2 * k) / 3 + Math.random() * 0.8;
+                            particles.push({
+                                x: a.tx,
+                                y: a.ty,
+                                vx: Math.cos(angle) * 0.9,
+                                vy: Math.sin(angle) * 0.9 - 0.2,
+                                size: k === 0 ? 6.5 : 5,
+                                kind: k === 0 ? "cursor" : "star",
+                                color: a.color,
+                                label: k === 0 ? SWARM_DATA[(Math.random() * SWARM_DATA.length) | 0] : "",
+                                life: 1,
+                                decay: 0.022,
+                                rotation: angle,
+                                rotSpeed: 0.08,
+                            });
+                        }
                     }
                 }
-                if (a.landed) a.life -= 0.03;
+                if (a.landed) a.life -= 0.024;
                 if (a.life <= 0) {
                     agents.splice(i, 1);
                     continue;
