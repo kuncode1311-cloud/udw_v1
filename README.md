@@ -23,8 +23,8 @@ Dự án thực hành môn **Ứng dụng Web**, xây dựng giao diện giới 
 - **Giữ cấu trúc chuẩn React + Vite:** Giữ khối logo 3D React + Vite ở trung tâm (có hiệu ứng nghiêng 3D theo chuột và logo React xoay phát sáng), kết hợp bố cục 2 cột thông tin phía dưới.
 - **Chữ đa sắc lấp lánh & tương tác:** Họ tên hiển thị dải màu cầu vồng chuyển động, sao 4 cánh lấp lánh xung quanh và từng chữ cái nảy mượt khi rê chuột.
 - **Viền LED chạy màu tối ưu GPU:** Các thẻ thông tin (`MSSV`, `STT`, `Lớp`, `Ngành`), nút đếm năng lượng và thanh kỹ năng sử dụng viền LED xoay mượt trên nền đặc độ tương phản cao, đảm bảo chữ luôn sắc nét, dễ đọc.
-- **Đàn trỏ chuột & render chữ khi cuộn:** Khi mới mở trang giữ gọn nhẹ; khi cuộn chuột xuống hoặc lên, các trỏ chuột nhiều màu bay tới từng mục, gõ nhãn chữ dần kèm thanh terminal mini ở góc dưới trái.
-- **Cuộn trang mượt & responsive:** Tích hợp **Lenis** làm mượt cuộn chuột, thanh tiến trình LED phía trên, hai chế độ **Cyber (Tối)** / **Sáng** và giao diện tối ưu cho màn hình điện thoại.
+- **Hạt sao lấp lánh bám trỏ chuột:** Di chuyển hoặc nhấn chuột để tạo hiệu ứng sao 4 cánh nhiều màu trên nền HTML5 Canvas tối ưu GPU, tự dừng khi rảnh để cuộn trang mượt 60fps.
+- **Cuộn trang mượt & responsive:** Thanh tiến trình LED phía trên theo dõi vị trí cuộn, hai chế độ **Cyber (Tối)** / **Sáng** và giao diện tối ưu cho màn hình điện thoại.
 - **Sao chép nhanh & Pháo hoa:** Nhấn vào thẻ `MSSV`, `Lớp` hoặc nút `Chép toàn bộ thông tin` để sao chép nhanh kèm hiệu ứng pháo hoa.
 
 ---
@@ -33,9 +33,8 @@ Dự án thực hành môn **Ứng dụng Web**, xây dựng giao diện giới 
 
 - **React 19** & **Vite 8** — Xây dựng giao diện và đóng gói nhanh với HMR.
 - **Motion** — Hiệu ứng nghiêng 3D, lò xo tương tác chữ và thanh tiến trình cuộn.
-- **Lenis** — Làm mượt thao tác cuộn bánh xe chuột.
 - **Lucide React** — Bộ icon gọn nhẹ, sắc nét.
-- **Canvas Confetti** & **HTML5 Canvas** — Hiệu ứng pháo hoa và đàn trỏ chuột bám theo thao tác người dùng.
+- **Canvas Confetti** & **HTML5 Canvas** — Hiệu ứng pháo hoa và hạt sao lấp lánh bám theo trỏ chuột.
 - **Google Fonts** (`Be Vietnam Pro`, `Space Grotesk`, `JetBrains Mono`) — Hiển thị chuẩn tiếng Việt có dấu.
 
 ---
