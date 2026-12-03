@@ -114,7 +114,10 @@ const VIP_ROLES = [
 function CursorSparkleCanvas({ enabled, vipDense }) {
     const canvasRef = useRef(null);
     const vipRef = useRef(vipDense);
-    vipRef.current = vipDense;
+
+    useEffect(() => {
+        vipRef.current = vipDense;
+    }, [vipDense]);
 
     useEffect(() => {
         if (!enabled) return;
