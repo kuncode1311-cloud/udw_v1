@@ -1174,6 +1174,21 @@
    giúp trình duyệt không phải vẽ lại trang khi cuộn.
    ===================================================================== */
 
+/* --- Hiệu ứng xây từng div mượt mà khi trỏ chuột hướng tới (GPU only, không clip-path) --- */
+.div-pending {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0) scale(0.97);
+  will-change: opacity, transform;
+}
+
+.div-pending.div-built {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 0.52s cubic-bezier(0.16, 1, 0.3, 1) var(--build-delay, 0ms),
+    transform 0.58s cubic-bezier(0.16, 1, 0.3, 1) var(--build-delay, 0ms);
+}
+
 /* --- Logo trung tâm nổi nhẹ (dùng CSS thay vì JS) --- */
 .hero-perspective {
   animation: hero-float 4s ease-in-out infinite;
@@ -1354,6 +1369,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .div-pending {
+    opacity: 1;
+    transform: none;
+  }
+
   .hero-perspective,
   .hero-led-aura,
   .led-pill::before,
