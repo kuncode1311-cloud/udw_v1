@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
+import {
+    motion,
+    useMotionValue,
+    useScroll,
+    useSpring,
+    useTransform,
+} from "motion/react";
+import Lenis from "lenis";
+import "lenis/dist/lenis.css";
 import confetti from "canvas-confetti";
 import {
     Award,
@@ -43,6 +51,7 @@ const SPARKLE_COLORS = [
     "#ec4899",
     "#38bdf8",
 ];
+// Các ký tự mã nguồn lấp lánh bay theo con trỏ chuột
 const SWARM_DATA = ["01", "10", "</>", "{ }", "const", "=>", "UI", "API"];
 
 const FLOATING_STARS = [
@@ -58,25 +67,43 @@ const TECH_STACK = [
     "Vite 8 HMR",
     "Motion 3D",
     "JavaScript ES6+",
-    "RGB LED CSS",
-    "UI/UX Animation",
+    "Viền LED RGB",
+    "Hiệu ứng UI/UX",
 ];
 
 const MARQUEE_ITEMS = [
     "LÊ MINH TRÍ",
-    "501240045",
+    "MSSV 501240045",
     "CÔNG NGHỆ THÔNG TIN",
-    "CD24CT2",
-    "REACT 19",
+    "LỚP CD24CT2",
+    "REACT 19 + VITE",
     "SÁNG TẠO MỖI NGÀY",
 ];
 
 const SKILLS = [
-    { label: "Frontend React & Modern UI", level: "92%" },
-    { label: "CSS Animation, Neon LED & Motion", level: "95%" },
+    { label: "Giao diện React & Web hiện đại", level: "92%" },
+    { label: "Hiệu ứng CSS, Neon LED & Motion 3D", level: "95%" },
     { label: "Tư duy Lập trình & Giải quyết vấn đề (CNTT)", level: "89%" },
 ];
 
+const BUILD_SELECTOR =
+    ".led-pill, h1, h2, .subtitle-shimmer, .led-badge-card, .panel-desc, .info-row, .tech-tag, .skill-item, #next-steps ul li, #spacer";
+const AGENT_NAMES = ["Atlas", "Nova", "Pixel", "Orbit", "Echo", "Flux", "Kite", "Mira", "Byte", "Iris", "Zen", "Dash"];
+const TERMINAL_LINES = [
+    "ĐANG XÂY DỰNG GIAO DIỆN WEB // LÊ MINH TRÍ",
+    "const yTuong = sangTao.map(hienThucHoa)",
+    "12 TRỎ CHUỘT ĐANG HOẠT ĐỘNG // ĐỒNG BỘ",
+    "REACT + MOTION // GIAO DIỆN SẴN SÀNG",
+];
+
+/*
+ * Lớp Canvas hiệu ứng đàn trỏ chuột khi cuộn & đuôi trỏ bám chuột (60fps):
+ *  - Lúc mới tải trang giữ giao diện gọn nhẹ, không phóng trỏ hàng loạt.
+ *  - Khi người dùng bắt đầu cuộn (lên hoặc xuống), đàn trỏ nhiều màu bay tới
+ *    các phần tử đang hiển thị, gõ chữ dần và kích hoạt hiệu ứng quét chữ.
+ *  - Tối ưu GPU: không dùng shadowBlur trên canvas, tự dừng rAF khi rảnh,
+ *    không ép tính lại layout (reflow) trong vòng lặp.
+ */
 function CursorSparkleCanvas({ enabled }) {
     const canvasRef = useRef(null);
 
@@ -84,111 +111,120 @@ function CursorSparkleCanvas({ enabled }) {
         if (!enabled) return;
         const canvas = canvasRef.current;
         if (!canvas) return;
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const ctx = canvas.getContext("2d");
-        let animationId;
-        let viewportWidth = 0;
-        let viewportHeight = 0;
-        let pixelRatio = 1;
+
+        let vw = 0;
+        let vh = 0;
+        let dpr = 1;
+        let rafId = 0;
+        let running = false;
         const particles = [];
         const agents = [];
-        const agentNames = ["Atlas", "Nova", "Pixel", "Orbit", "Echo", "Flux", "Kite", "Mira", "Byte", "Iris", "Zen", "Dash"];
-        const terminalLines = [
-            "BUILDING A BETTER WEB, ONE COMPONENT AT A TIME",
-            "const ideas = creativity.map(makeItReal)",
-            "12 AGENTS ONLINE  //  SHARING KNOWLEDGE",
-            "REACT + MOTION  //  INTERFACE READY",
-        ];
+        const timers = new Set();
+
+        const later = (fn, ms) => {
+            const id = window.setTimeout(() => {
+                timers.delete(id);
+                fn();
+            }, ms);
+            timers.add(id);
+        };
 
         const resize = () => {
-            viewportWidth = window.innerWidth;
-            viewportHeight = window.innerHeight;
-            pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = Math.round(viewportWidth * pixelRatio);
-            canvas.height = Math.round(viewportHeight * pixelRatio);
-            ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+            vw = window.innerWidth;
+            vh = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+            canvas.width = Math.round(vw * dpr);
+            canvas.height = Math.round(vh * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         };
         resize();
         window.addEventListener("resize", resize);
 
-        const spawnCursorTrail = (x, y) => {
-            const count = 4;
+        const ensureLoop = () => {
+            if (running || reduceMotion) return;
+            running = true;
+            rafId = requestAnimationFrame(render);
+        };
+
+        // ---------- Đuôi con trỏ chuột (mũi tên nhỏ + ký tự code) ----------
+        let lastX = -100;
+        let lastY = -100;
+        const onPointerMove = (e) => {
+            if (e.pointerType !== "mouse") return;
+            if (Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) < 10) return;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            const sy = window.scrollY;
+            const count = 3;
             for (let i = 0; i < count; i++) {
                 const angle = Math.random() * Math.PI * 2;
-                const speed = 0.7 + Math.random() * 1.4;
+                const speed = 0.6 + Math.random() * 1.3;
                 particles.push({
-                    x,
-                    y,
+                    x: e.clientX,
+                    y: e.clientY + sy,
                     vx: Math.cos(angle) * speed,
                     vy: Math.sin(angle) * speed,
-                    size: 9 + Math.random() * 5,
-                    color: SPARKLE_COLORS[Math.floor(Math.random() * SPARKLE_COLORS.length)],
-                    label: Math.random() < 0.24 ? SWARM_DATA[Math.floor(Math.random() * SWARM_DATA.length)] : "",
-                    typeStart: Date.now(),
+                    size: 8.5 + Math.random() * 4.5,
+                    color: SPARKLE_COLORS[(Math.random() * SPARKLE_COLORS.length) | 0],
+                    label: i === 0 && Math.random() < 0.24 ? SWARM_DATA[(Math.random() * SWARM_DATA.length) | 0] : "",
+                    born: performance.now(),
                     life: 1,
-                    decay: 0.025 + Math.random() * 0.006,
+                    decay: 0.024 + Math.random() * 0.008,
                     rotation: Math.random() * Math.PI,
-                    rotSpeed: (Math.random() - 0.5) * 0.1,
+                    rotSpeed: (Math.random() - 0.5) * 0.09,
                 });
             }
-            if (particles.length > 190) particles.splice(0, particles.length - 190);
+            if (particles.length > 150) particles.splice(0, particles.length - 150);
+            ensureLoop();
         };
 
-        let lastScrollAt = 0;
+        // ---------- Trạng thái cuộn trang & đàn trỏ bay tới render chữ ----------
+        const elements = [...document.querySelectorAll(BUILD_SELECTOR)];
+        let hasScrolled = window.scrollY > 4;
         let previousScrollY = window.scrollY;
         let scrollDirection = 1;
-        let lastPointerX = -100;
-        let lastPointerY = -100;
+        let lastScrollAt = 0;
         let buildOrder = 0;
-        const onMouseMove = (e) => {
-            document.documentElement.style.setProperty(
-                "--mouse-x",
-                `${e.clientX}px`,
-            );
-            document.documentElement.style.setProperty(
-                "--mouse-y",
-                `${e.clientY}px`,
-            );
-            if (Math.hypot(e.clientX - lastPointerX, e.clientY - lastPointerY) >= 7) {
-                spawnCursorTrail(e.clientX, e.clientY);
-                lastPointerX = e.clientX;
-                lastPointerY = e.clientY;
-            }
-        };
 
-        const onScroll = () => {
-            const now = Date.now();
+        const spawnAgentsOnScroll = () => {
+            if (reduceMotion) return;
+            const now = performance.now();
             const currentScrollY = window.scrollY;
             if (currentScrollY !== previousScrollY) {
                 scrollDirection = currentScrollY > previousScrollY ? 1 : -1;
                 previousScrollY = currentScrollY;
             }
-            if (now - lastScrollAt < 240) return;
+            if (currentScrollY > 4) hasScrolled = true;
+            if (!hasScrolled) return;
+            if (now - lastScrollAt < 210) return;
             lastScrollAt = now;
 
-            const targets = [...document.querySelectorAll("h1, h2, p, .info-row, .tech-tag")]
-                .map((element) => {
-                    const rect = element.getBoundingClientRect();
-                    const maxText = viewportWidth < 600 ? 18 : 34;
-                    return { rect, text: element.innerText?.trim().replace(/\s+/g, " ").slice(0, maxText) };
-                })
-                .filter(({ rect, text }) => text && rect.bottom > 72 && rect.top < viewportHeight - 82)
-                .slice(0, viewportWidth < 600 ? 6 : 10);
+            const maxText = vw < 600 ? 18 : 32;
+            const visible = [];
+            for (let i = 0; i < elements.length; i++) {
+                const el = elements[i];
+                const rect = el.getBoundingClientRect();
+                if (rect.bottom > 64 && rect.top < vh - 70 && rect.width > 0) {
+                    const text = (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, maxText);
+                    if (text) visible.push({ rect, text });
+                }
+                if (visible.length >= (vw < 600 ? 5 : 8)) break;
+            }
 
-            targets.forEach(({ rect, text }, index) => {
-                const layers = scrollDirection > 0
-                    ? (viewportWidth < 600 ? 2 : 3)
-                    : 1;
+            visible.forEach(({ rect, text }, index) => {
+                const layers = scrollDirection > 0 ? (vw < 600 ? 2 : 3) : 1;
                 for (let layer = 0; layer < layers; layer++) {
                     const color = SPARKLE_COLORS[(index + layer) % SPARKLE_COLORS.length];
                     agents.push({
-                        x: Math.random() * viewportWidth,
-                        y: scrollDirection > 0 ? viewportHeight - 8 : 8,
-                        tx: rect.left + Math.min(rect.width * (0.2 + Math.random() * 0.6), viewportWidth - 24),
-                        ty: Math.min(viewportHeight - 90, Math.max(30, rect.top + rect.height * 0.5 + (layer - 1) * 8)),
+                        x: Math.random() * vw,
+                        y: scrollDirection > 0 ? currentScrollY + vh - 8 : currentScrollY + 12,
+                        tx: rect.left + Math.min(rect.width * (0.15 + Math.random() * 0.65), vw - 28),
+                        ty: currentScrollY + Math.min(vh - 86, Math.max(40, rect.top + rect.height * 0.5 + (layer - 1) * 8)),
                         color,
-                        name: agentNames[(index + layer + Math.floor(now / 240)) % agentNames.length],
-                        text: scrollDirection > 0 ? text : "",
+                        name: AGENT_NAMES[(index + layer + ((now / 210) | 0)) % AGENT_NAMES.length],
+                        text: scrollDirection > 0 && layer === 0 ? text : "",
                         speed: 1.25 + Math.random() * 0.65,
                         phase: Math.random() * Math.PI * 2,
                         life: 1,
@@ -196,48 +232,50 @@ function CursorSparkleCanvas({ enabled }) {
                     });
                 }
             });
-            if (agents.length > 54) agents.splice(0, agents.length - 54);
-            previousScrollY = window.scrollY;
+
+            if (agents.length > 44) agents.splice(0, agents.length - 44);
+            if (agents.length) ensureLoop();
         };
 
-        const textObserver = "IntersectionObserver" in window
-            ? new IntersectionObserver((entries) => {
-                entries.forEach(({ isIntersecting, target }) => {
-                    if (!isIntersecting && scrollDirection >= 0) return;
-                    if (scrollDirection < 0) {
-                        target.classList.remove("swarm-build-in");
-                        target.classList.add("swarm-fade-away");
-                        window.setTimeout(() => target.classList.remove("swarm-fade-away"), 900);
-                        return;
-                    }
-                    target.classList.remove("swarm-fade-away", "swarm-build-in");
-                    target.style.setProperty("--build-delay", `${Math.min((buildOrder++ % 7) * 55, 330)}ms`);
-                    void target.offsetWidth;
-                    target.classList.add("swarm-build-in");
-                    window.setTimeout(() => target.classList.remove("swarm-build-in"), 1500);
-                });
-            }, { threshold: 0.16 })
+        const observer = "IntersectionObserver" in window && !reduceMotion
+            ? new IntersectionObserver(
+                (entries) => {
+                    if (!hasScrolled && window.scrollY <= 4) return;
+                    hasScrolled = true;
+                    entries.forEach(({ isIntersecting, target }) => {
+                        if (!isIntersecting && scrollDirection >= 0) return;
+                        if (scrollDirection < 0) {
+                            target.classList.remove("swarm-build-in", "swarm-fade-away");
+                            requestAnimationFrame(() => {
+                                target.classList.add("swarm-fade-away");
+                            });
+                            later(() => target.classList.remove("swarm-fade-away"), 600);
+                            return;
+                        }
+                        target.classList.remove("swarm-fade-away", "swarm-build-in");
+                        target.style.setProperty("--build-delay", `${Math.min((buildOrder++ % 6) * 55, 280)}ms`);
+                        requestAnimationFrame(() => {
+                            target.classList.add("swarm-build-in");
+                        });
+                        later(() => {
+                            target.classList.remove("swarm-build-in");
+                            target.style.removeProperty("--build-delay");
+                        }, 1150);
+                    });
+                },
+                { threshold: 0.14 },
+            )
             : null;
 
-        if (textObserver) {
-            document.querySelectorAll("h1, h2, p, .info-row, .tech-tag, .skill-item, #spacer")
-                .forEach((element) => textObserver.observe(element));
+        if (observer) {
+            elements.forEach((el) => observer.observe(el));
         }
 
-        const initialBuild = window.setTimeout(onScroll, 450);
-        const buildWaves = window.setInterval(() => {
-            if (agents.length < 8) {
-                lastScrollAt = 0;
-                scrollDirection = 1;
-                previousScrollY = window.scrollY;
-                onScroll();
-            }
-        }, 2800);
-
-        window.addEventListener("mousemove", onMouseMove);
-        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("pointermove", onPointerMove, { passive: true });
+        window.addEventListener("scroll", spawnAgentsOnScroll, { passive: true });
 
         const drawCursor = (cx, cy, size, rot) => {
+            ctx.save();
             ctx.translate(cx, cy);
             ctx.rotate(rot);
             ctx.beginPath();
@@ -247,101 +285,133 @@ function CursorSparkleCanvas({ enabled }) {
             ctx.lineTo(-size * 0.12, size * 0.66);
             ctx.closePath();
             ctx.fill();
+            ctx.restore();
         };
 
-        const render = () => {
-            ctx.clearRect(0, 0, viewportWidth, viewportHeight);
+        function render(now) {
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, vw, vh);
+            const sy = window.scrollY;
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
 
-            agents.forEach((agent) => {
-                const dx = agent.tx - agent.x;
-                const dy = agent.ty - agent.y;
-                agent.phase += 0.08;
-                agent.x += dx * 0.075 * agent.speed;
-                agent.y += dy * 0.075 * agent.speed + Math.sin(agent.phase) * 0.3;
-                if (Math.hypot(dx, dy) < 16 && !agent.rendered) {
-                    agent.rendered = true;
-                    if (particles.length < 150) particles.push({ x: agent.tx, y: agent.ty, vx: 0, vy: -0.2, size: 8, color: agent.color, label: agent.text, typeStart: Date.now(), life: 1, decay: 0.009, rotation: 0, rotSpeed: 0 });
+            for (let i = agents.length - 1; i >= 0; i--) {
+                const a = agents[i];
+                const dx = a.tx - a.x;
+                const dy = a.ty - a.y;
+                a.phase += 0.08;
+                a.x += dx * 0.08 * a.speed;
+                a.y += dy * 0.08 * a.speed + Math.sin(a.phase) * 0.35;
+
+                if (Math.hypot(dx, dy) < 18 && !a.rendered) {
+                    a.rendered = true;
+                    if (a.text && particles.length < 140) {
+                        particles.push({
+                            x: a.tx,
+                            y: a.ty,
+                            vx: 0,
+                            vy: -0.22,
+                            size: 8,
+                            color: a.color,
+                            label: a.text,
+                            born: now,
+                            life: 1,
+                            decay: 0.011,
+                            rotation: 0,
+                            rotSpeed: 0,
+                        });
+                    }
                 }
-                agent.life = agent.rendered ? agent.life - 0.018 : agent.life;
+                if (a.rendered) a.life -= 0.022;
+                if (a.life <= 0) {
+                    agents.splice(i, 1);
+                    continue;
+                }
 
-                ctx.save();
-                ctx.globalAlpha = agent.life;
-                ctx.fillStyle = agent.color;
-                ctx.shadowBlur = 12;
-                ctx.shadowColor = agent.color;
-                drawCursor(agent.x, agent.y, viewportWidth < 600 ? 16 : 20, Math.atan2(dy, dx) + Math.PI / 2);
+                const screenY = a.y - sy;
+                if (screenY < -40 || screenY > vh + 40) continue;
+                const size = vw < 600 ? 15 : 19;
+                const angle = Math.atan2(dy, dx) + Math.PI / 2;
+                ctx.fillStyle = a.color;
+                ctx.globalAlpha = a.life * 0.24;
+                drawCursor(a.x, screenY, size * 1.85, angle);
+                ctx.globalAlpha = a.life;
+                drawCursor(a.x, screenY, size, angle);
                 ctx.font = "600 11px 'JetBrains Mono', monospace";
-                ctx.fillText(agent.name, agent.x + 10, agent.y + 14);
-                ctx.restore();
-            });
-            for (let i = agents.length - 1; i >= 0; i--) if (agents[i].life <= 0) agents.splice(i, 1);
+                ctx.fillText(a.name, a.x + 10, screenY + 14);
+            }
 
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy += 0.008;
+                p.vx *= 0.97;
+                p.vy = p.vy * 0.97 + 0.008;
                 p.rotation += p.rotSpeed;
                 p.life -= p.decay;
-
                 if (p.life <= 0) {
                     particles.splice(i, 1);
                     continue;
                 }
-
-                ctx.save();
-                ctx.globalAlpha = Math.max(0, p.life);
+                const py = p.y - sy;
+                if (py < -36 || py > vh + 36) continue;
                 ctx.fillStyle = p.color;
-                ctx.shadowBlur = 12;
-                ctx.shadowColor = p.color;
-                drawCursor(p.x, p.y, p.size, p.rotation);
+                ctx.globalAlpha = p.life * 0.22;
+                drawCursor(p.x, py, p.size * 1.6, p.rotation);
+                ctx.globalAlpha = p.life;
+                drawCursor(p.x, py, p.size, p.rotation);
                 if (p.label) {
-                    ctx.font = `600 ${Math.max(11, p.size * 1.5)}px 'JetBrains Mono', monospace`;
-                    ctx.textAlign = "left";
-                    ctx.textBaseline = "middle";
-                    const typed = Math.min(p.label.length, Math.floor((Date.now() - p.typeStart) / 46));
-                    ctx.fillText(p.label.slice(0, typed), p.x + p.size * 0.65, p.y - p.size * 0.55);
-                    if (typed < p.label.length && Math.floor(Date.now() / 260) % 2 === 0) {
-                        const prefix = p.label.slice(0, typed);
-                        ctx.fillRect(p.x + p.size * 0.65 + ctx.measureText(prefix).width + 2, p.y - 5, 5, 11);
+                    ctx.font = `600 ${Math.max(11, Math.round(p.size * 1.4))}px 'JetBrains Mono', monospace`;
+                    const typed = Math.min(p.label.length, ((now - p.born) / 42) | 0);
+                    const slice = p.label.slice(0, typed);
+                    ctx.fillText(slice, p.x + p.size * 0.65, py - p.size * 0.55);
+                    if (typed < p.label.length && ((now / 260) | 0) % 2 === 0) {
+                        ctx.fillRect(p.x + p.size * 0.65 + ctx.measureText(slice).width + 2, py - 6, 5, 11);
                     }
                 }
-                ctx.restore();
             }
 
-            const consoleWidth = Math.min(520, viewportWidth - 32);
-            const consoleX = 16;
-            const consoleY = viewportHeight - 62;
-            const line = terminalLines[Math.floor(Date.now() / 5200) % terminalLines.length];
-            const visibleChars = Math.floor((Date.now() % 5200) / 55);
-            ctx.save();
-            ctx.globalAlpha = agents.length ? 0.9 : 0;
-            ctx.fillStyle = "rgba(3, 9, 18, 0.88)";
-            ctx.strokeStyle = "rgba(34, 211, 238, 0.48)";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.roundRect(consoleX, consoleY, consoleWidth, 44, 8);
-            if (agents.length) { ctx.fill(); ctx.stroke(); }
-            ctx.font = "600 11px 'JetBrains Mono', monospace";
-            ctx.fillStyle = "#22d3ee";
-            const maxChars = Math.max(12, Math.floor((consoleWidth - 50) / 7));
-            ctx.fillText(`> ${line.slice(0, Math.min(visibleChars, maxChars))}`, consoleX + 12, consoleY + 27);
-            ctx.fillStyle = "#a3e635";
-            ctx.fillRect(Math.min(consoleX + 20 + visibleChars * 7, consoleX + consoleWidth - 16), consoleY + 15, 6, 16);
-            ctx.restore();
-            animationId = requestAnimationFrame(render);
-        };
+            if (agents.length) {
+                const w = Math.min(500, vw - 32);
+                const cy = vh - 58;
+                const line = TERMINAL_LINES[((now / 5200) | 0) % TERMINAL_LINES.length];
+                const chars = Math.min(((now % 5200) / 55) | 0, Math.max(12, ((w - 50) / 7) | 0));
+                ctx.globalAlpha = 0.9;
+                ctx.fillStyle = "rgba(3, 9, 18, 0.88)";
+                ctx.strokeStyle = "rgba(34, 211, 238, 0.48)";
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.roundRect(16, cy, w, 42, 8);
+                ctx.fill();
+                ctx.stroke();
+                ctx.font = "600 11px 'JetBrains Mono', monospace";
+                ctx.fillStyle = "#22d3ee";
+                ctx.fillText(`> ${line.slice(0, chars)}`, 28, cy + 21);
+                ctx.fillStyle = "#a3e635";
+                ctx.fillRect(Math.min(36 + chars * 7, 16 + w - 16), cy + 13, 6, 15);
+            }
+            ctx.globalAlpha = 1;
 
-        render();
+            if (agents.length || particles.length) {
+                rafId = requestAnimationFrame(render);
+            } else {
+                running = false;
+                ctx.clearRect(0, 0, vw, vh);
+            }
+        }
 
         return () => {
-            cancelAnimationFrame(animationId);
+            cancelAnimationFrame(rafId);
+            running = false;
+            observer?.disconnect();
+            timers.forEach((id) => window.clearTimeout(id));
             window.removeEventListener("resize", resize);
-            window.removeEventListener("mousemove", onMouseMove);
-            window.removeEventListener("scroll", onScroll);
-            window.clearTimeout(initialBuild);
-            window.clearInterval(buildWaves);
-            textObserver?.disconnect();
+            window.removeEventListener("pointermove", onPointerMove);
+            window.removeEventListener("scroll", spawnAgentsOnScroll);
+            elements.forEach((el) => {
+                el.classList.remove("swarm-build-in", "swarm-fade-away");
+                el.style.removeProperty("--build-delay");
+            });
         };
     }, [enabled]);
 
@@ -351,15 +421,56 @@ function CursorSparkleCanvas({ enabled }) {
     );
 }
 
+/* Quầng sáng bám theo trỏ chuột: chỉ dịch chuyển bằng transform (GPU), giới hạn 1 lần/khung hình. */
+function AmbientSpotlight() {
+    const ref = useRef(null);
+
+    useEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+            el.style.transform = `translate3d(${window.innerWidth / 2}px, ${window.innerHeight * 0.3}px, 0)`;
+            return;
+        }
+        let x = window.innerWidth / 2;
+        let y = window.innerHeight * 0.35;
+        let raf = 0;
+        const apply = () => {
+            raf = 0;
+            el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        };
+        apply();
+        const onMove = (e) => {
+            x = e.clientX;
+            y = e.clientY;
+            if (!raf) raf = requestAnimationFrame(apply);
+        };
+        window.addEventListener("pointermove", onMove, { passive: true });
+        return () => {
+            cancelAnimationFrame(raf);
+            window.removeEventListener("pointermove", onMove);
+        };
+    }, []);
+
+    return <div ref={ref} className="ambient-spotlight" aria-hidden="true" />;
+}
+
 function SpotlightPanel({ id, children }) {
     const panelRef = useRef(null);
+    const frame = useRef(0);
+    const pos = useRef({ x: 0, y: 0 });
 
     const handleMouseMove = (e) => {
-        const el = panelRef.current;
-        if (!el) return;
-        const rect = el.getBoundingClientRect();
-        el.style.setProperty("--card-x", `${e.clientX - rect.left}px`);
-        el.style.setProperty("--card-y", `${e.clientY - rect.top}px`);
+        pos.current = { x: e.clientX, y: e.clientY };
+        if (frame.current) return;
+        frame.current = requestAnimationFrame(() => {
+            frame.current = 0;
+            const el = panelRef.current;
+            if (!el) return;
+            const rect = el.getBoundingClientRect();
+            el.style.setProperty("--card-x", `${pos.current.x - rect.left}px`);
+            el.style.setProperty("--card-y", `${pos.current.y - rect.top}px`);
+        });
     };
 
     return (
@@ -380,7 +491,7 @@ function App() {
     const sparklesOn = true;
     const [copiedField, setCopiedField] = useState("");
 
-    // 3D Tilt Motion values for Isometric React + Vite Hero
+    // Giá trị nghiêng 3D bằng Motion cho khối logo React + Vite
     const mouseX = useMotionValue(0);
     const mouseY = useMotionValue(0);
     const smoothX = useSpring(mouseX, { stiffness: 220, damping: 20 });
@@ -391,6 +502,20 @@ function App() {
     useEffect(() => {
         document.documentElement.setAttribute("data-theme", theme);
     }, [theme]);
+
+    // Cuộn bánh xe chuột mượt bằng Lenis (trên điện thoại giữ cuộn cảm ứng mặc định).
+    useEffect(() => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const lenis = new Lenis({
+            autoRaf: true,
+            lerp: 0.085,
+            smoothWheel: true,
+            wheelMultiplier: 0.95,
+        });
+        return () => lenis.destroy();
+    }, []);
+
+    const { scrollYProgress } = useScroll();
 
     useEffect(() => {
         document.documentElement.style.setProperty(
@@ -440,19 +565,24 @@ function App() {
 
     return (
         <>
-            <div className="ambient-spotlight" aria-hidden="true" />
+            <AmbientSpotlight />
+            <MotionDiv
+                className="scroll-progress"
+                style={{ scaleX: scrollYProgress }}
+                aria-hidden="true"
+            />
             <CursorSparkleCanvas enabled={sparklesOn} />
 
-            {/* Top Interactive Status & Effect Bar */}
+            {/* Thanh trạng thái & nút đổi giao diện phía trên */}
             <header className="top-bar">
                 <div className="brand-chip">
                     <span className="live-dot" />
                     <img
                         src={reactLogo}
                         className="brand-react-logo"
-                        alt="React"
+                        alt="Logo React"
                     />
-                    <span>TRIKUN <span className="brand-subtitle">/ DIGITAL PORTFOLIO</span></span>
+                    <span>TRIKUN <span className="brand-subtitle">/ HỒ SƠ CÁ NHÂN</span></span>
                 </div>
 
                 <div className="top-controls">
@@ -489,19 +619,13 @@ function App() {
                 </div>
             </div>
 
-            {/* Main Center Hero (Preserving Vite Default #center Structure) */}
+            {/* Khối trung tâm Hero (giữ cấu trúc mặc định #center của Vite) */}
             <section id="center">
                 <MotionDiv
                     className="hero-perspective"
                     onMouseMove={handleHeroMove}
                     onMouseLeave={handleHeroLeave}
                     onClick={triggerFireworks}
-                    animate={{ y: [0, -8, 0] }}
-                    transition={{
-                        duration: 4,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                    }}
                     title="Rê chuột nghiêng 3D • Nhấn để bắn pháo hoa!"
                 >
                     <MotionDiv
@@ -527,11 +651,7 @@ function App() {
                     </MotionDiv>
                 </MotionDiv>
 
-                <MotionDiv
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.55 }}
-                >
+                <div>
                     <div className="led-pill">
                         <Sparkles size={14} color="#fbbf24" />
                         <span>
@@ -614,9 +734,9 @@ function App() {
                         <code>React</code> + <code>Vite</code> cùng hiệu ứng
                         chuyển động tương tác.
                     </p>
-                </MotionDiv>
+                </div>
 
-                {/* Interactive LED Student Badges */}
+                {/* Các thẻ thông tin sinh viên có viền LED tương tác */}
                 <div className="student-badges">
                     <MotionDiv
                         className="led-badge-card"
@@ -686,7 +806,7 @@ function App() {
           </MotionDiv>
         </div>
 
-                {/* Preserved Vite Counter Button with Chasing LED & Fireworks */}
+                {/* Nút đếm năng lượng giữ cấu trúc Vite kèm viền LED & pháo hoa */}
                 <div className="counter-actions">
                     <MotionButton
                         type="button"
@@ -696,18 +816,18 @@ function App() {
                     >
                         <Zap size={18} color="#fbbf24" />
                         <span>
-                            Bắn tim &amp; Năng lượng LED • Count is {count}
+                            Bắn tim &amp; Năng lượng LED • Lượt: {count}
                         </span>
                     </MotionButton>
                 </div>
             </section>
 
-            {/* Signature Vite Ticks Divider with Traveling RGB Laser */}
+            {/* Thanh ngăn cách đặc trưng của Vite kèm tia laser RGB chạy ngang */}
             <div className="ticks">
                 <div className="laser-beam" />
             </div>
 
-            {/* Preserved 2-Column #next-steps Grid with Mouse Spotlight Hover */}
+            {/* Lưới 2 cột #next-steps mặc định kèm hiệu ứng đèn spotlight theo chuột */}
             <section id="next-steps">
                 <SpotlightPanel id="docs">
                     <div className="panel-header">
@@ -807,11 +927,14 @@ function App() {
                                 <div className="skill-track">
                                     <MotionDiv
                                         className="skill-fill"
-                                        initial={{ width: 0 }}
-                                        animate={{ width: skill.level }}
+                                        style={{ width: skill.level, originX: 0 }}
+                                        initial={{ scaleX: 0 }}
+                                        whileInView={{ scaleX: 1 }}
+                                        viewport={{ once: true, amount: 0.6 }}
                                         transition={{
-                                            duration: 1.2,
-                                            ease: "easeOut",
+                                            duration: 1.1,
+                                            ease: [0.16, 1, 0.3, 1],
+                                            delay: 0.25,
                                         }}
                                     />
                                 </div>
@@ -843,7 +966,7 @@ function App() {
                                 rel="noreferrer"
                             >
                                 <img className="logo" src={viteLogo} alt="" />
-                                Explore Vite
+                                Khám phá Vite
                             </a>
                         </li>
                         <li>
@@ -857,7 +980,7 @@ function App() {
                                     src={reactLogo}
                                     alt=""
                                 />
-                                React Docs
+                                Tài liệu React
                             </a>
                         </li>
                     </ul>
@@ -878,7 +1001,7 @@ function App() {
                     {STUDENT_INFO.className}
                 </span>
                 <span>
-                    Ngành {STUDENT_INFO.major} • Powered by React &amp; Vite
+                    Ngành {STUDENT_INFO.major} • Xây dựng với React &amp; Vite
                 </span>
             </footer>
         </>

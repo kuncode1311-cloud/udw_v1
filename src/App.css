@@ -1,4 +1,4 @@
-/* Cursor Sparkle Canvas Overlay — non-intrusive so text stays 100% clear */
+/* Lớp phủ Canvas hiệu ứng trỏ chuột & hạt sáng — pointer-events: none để không cản chữ */
 .sparkle-canvas {
   position: fixed;
   inset: 0;
@@ -8,20 +8,36 @@
   z-index: 30;
 }
 
-/* Global Mouse-Following Ambient Spotlight */
+/* Quầng sáng bám theo chuột toàn trang (chỉ dùng transform GPU) */
 .ambient-spotlight {
   position: fixed;
-  inset: 0;
+  left: 0;
+  top: 0;
+  width: 1000px;
+  height: 1000px;
+  margin: -500px 0 0 -500px;
+  border-radius: 50%;
   pointer-events: none;
   z-index: 0;
-  background: radial-gradient(
-    600px circle at var(--mouse-x, 50%) var(--mouse-y, 35%),
-    var(--spotlight-color),
-    transparent 65%
-  );
+  background: radial-gradient(circle, var(--spotlight-color), transparent 62%);
+  will-change: transform;
 }
 
-/* Top Vite-style Header Strip */
+/* Thanh LED báo tiến trình cuộn trang */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 60;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #22d3ee, #a855f7, #f43f5e, #fbbf24, #10b981);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.6);
+  pointer-events: none;
+}
+
+/* Thanh tiêu đề trên cùng theo phong cách Vite */
 .top-bar {
   display: flex;
   align-items: center;
@@ -173,7 +189,7 @@
   box-shadow: 0 0 14px rgba(192, 132, 252, 0.32);
 }
 
-/* Center Hero Section (Preserving Vite Default Structure) */
+/* Khối Hero trung tâm (giữ cấu trúc mặc định #center của Vite) */
 #center {
   display: flex;
   flex-direction: column;
@@ -191,7 +207,7 @@
   }
 }
 
-/* 3D Isometric React + Vite Hero with Orbiting LED Aura */
+/* Khối logo 3D React + Vite kèm vòng LED xoay xung quanh */
 .hero-perspective {
   perspective: 1200px;
   position: relative;
@@ -303,7 +319,7 @@
   filter: drop-shadow(0 0 8px rgba(170, 59, 255, 0.65));
 }
 
-/* Chasing RGB LED Top Greeting Pill — 100% Opaque Inner Background for Crisp Text */
+/* Nhãn giới thiệu phía trên có viền LED chạy màu — nền đặc 100% giúp chữ sắc nét */
 .led-pill {
   position: relative;
   display: inline-flex;
@@ -332,7 +348,7 @@
   box-shadow: 0 4px 20px rgba(168, 85, 247, 0.25);
 }
 
-/* Multicolor Sparkling & Crisp Readable Name Heading */
+/* Tiêu đề họ tên đa sắc lấp lánh và dễ đọc */
 .sparkle-title-wrap {
   position: relative;
   display: inline-block;
@@ -411,7 +427,7 @@
   }
 }
 
-/* Floating Twinkling 4-Point Stars around Name (Positioned Outside Glyph Edges) */
+/* Các ngôi sao 4 cánh lấp lánh bay quanh họ tên */
 .twinkle-star {
   position: absolute;
   pointer-events: none;
@@ -432,7 +448,7 @@
   }
 }
 
-/* Subtitle Text — High Contrast & Clear */
+/* Đoạn mô tả giới thiệu — độ tương phản cao, rõ chữ */
 .subtitle-shimmer {
   font-size: 17.5px;
   font-weight: 500;
@@ -466,7 +482,7 @@
   }
 }
 
-/* Student Info LED Badges Strip — Solid Opaque Inner Fill so Text Pops 100% */
+/* Dải thẻ thông tin sinh viên viền LED — nền đặc giúp chữ nổi bật */
 .student-badges {
   display: flex;
   flex-wrap: wrap;
@@ -548,7 +564,7 @@
   border: 1px solid #34d399;
 }
 
-/* Upgraded Vite Counter Button — Solid Opaque Inner Gradient + Chasing LED Border */
+/* Nút đếm năng lượng nâng cấp từ mẫu Vite — nền đặc + viền LED chạy quanh */
 .counter-actions {
   display: flex;
   align-items: center;
@@ -624,7 +640,7 @@
   outline-offset: 3px;
 }
 
-/* Signature Vite Ticks + Traveling RGB Laser Line */
+/* Đường cắt đặc trưng của Vite + tia laser RGB chạy ngang */
 .ticks {
   position: relative;
   width: 100%;
@@ -688,7 +704,7 @@
   }
 }
 
-/* 2-Column Vite #next-steps Grid with Mouse-Tracking Radial Spotlight */
+/* Lưới 2 cột #next-steps mặc định kèm quầng sáng spotlight theo chuột */
 #next-steps {
   display: flex;
   text-align: left;
@@ -772,7 +788,7 @@
   z-index: 1;
 }
 
-/* Student Detail Rows inside #docs — Crisp Solid Contrast */
+/* Các dòng thông tin sinh viên trong cột #docs — tương phản cao, rõ nét */
 .info-list {
   display: flex;
   flex-direction: column;
@@ -844,7 +860,7 @@
   }
 }
 
-/* Tech Skill Chips */
+/* Các thẻ công nghệ sử dụng */
 .tech-tags {
   display: flex;
   flex-wrap: wrap;
@@ -874,7 +890,7 @@
   transform: translateY(-2px) scale(1.04);
 }
 
-/* Skill Progress LED Bars in Right Column */
+/* Thanh tiến trình kỹ năng có dải màu LED ở cột phải */
 .skill-bars {
   display: flex;
   flex-direction: column;
@@ -923,7 +939,7 @@
   animation: rainbow-flow 3s linear infinite;
 }
 
-/* Preserved #next-steps ul Links — Opaque Hover Fill + Chasing LED Border */
+/* Danh sách liên kết trong #next-steps — nền đặc + viền LED khi rê chuột */
 #next-steps ul {
   list-style: none;
   padding: 0;
@@ -978,7 +994,7 @@
     0 0 15px rgba(34, 211, 238, 0.32);
 }
 
-/* Preserved #spacer Footer with Glowing Signature */
+/* Chân trang #spacer giữ cấu trúc Vite kèm chữ ký phát sáng */
 #spacer {
   min-height: 76px;
   padding: 18px 24px;
@@ -1043,54 +1059,13 @@
   .marquee-track,
   .brand-react-logo,
   .hero-orbit-ring,
-  .skill-fill,
-  .swarm-build-in,
-  .swarm-fade-away {
+  .skill-fill {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
 }
 
-.swarm-build-in {
-  animation: swarm-text-build 950ms cubic-bezier(0.2, 0.75, 0.25, 1)
-    var(--build-delay, 0ms) both;
-}
-
-.swarm-fade-away {
-  animation: swarm-text-away 700ms cubic-bezier(0.55, 0, 0.8, 0.35) both;
-}
-
-@keyframes swarm-text-build {
-  0% {
-    clip-path: inset(0 100% 0 0);
-    opacity: 0.35;
-    filter: brightness(1.8);
-  }
-  72% {
-    opacity: 1;
-    filter: brightness(1.25);
-  }
-  100% {
-    clip-path: inset(0 0 0 0);
-    opacity: 1;
-    filter: brightness(1);
-  }
-}
-
-@keyframes swarm-text-away {
-  0% {
-    clip-path: inset(0 0 0 0);
-    opacity: 1;
-    filter: brightness(1.2);
-  }
-  100% {
-    clip-path: inset(0 0 0 34%);
-    opacity: 0.42;
-    filter: brightness(0.6);
-  }
-}
-
-/* ===== Mobile fixes for the lower half of the page ===== */
+/* ===== Sửa hiển thị trên điện thoại cho phần dưới trang ===== */
 #root {
   overflow-x: clip;
 }
@@ -1116,7 +1091,7 @@
     margin-bottom: 16px;
   }
 
-  /* Info rows: label on top, value below, never overflow */
+  /* Các dòng thông tin: nhãn ở trên, giá trị ở dưới, không bị tràn ngang */
   .info-row {
     flex-direction: column;
     align-items: flex-start;
@@ -1134,7 +1109,7 @@
     overflow-wrap: anywhere;
   }
 
-  /* Disable sideways hover shift (causes horizontal overflow on touch) */
+  /* Tắt dịch ngang khi rê chuột trên màn hình nhỏ (tránh tràn ngang khi chạm) */
   .info-row:hover,
   .skill-item:hover {
     transform: none;
@@ -1163,7 +1138,7 @@
     padding: 5px 10px;
   }
 
-  /* Link buttons: full-width stacked, centered */
+  /* Nút liên kết: xếp dọc full chiều rộng, căn giữa */
   #next-steps ul {
     flex-direction: column;
     gap: 8px;
@@ -1185,7 +1160,7 @@
     transform: none;
   }
 
-  /* Badges in hero: keep inside the screen */
+  /* Thẻ sinh viên trong phần Hero: luôn nằm gọn trong màn hình */
   .student-badges {
     width: 100%;
   }
@@ -1194,5 +1169,252 @@
     max-width: 100%;
     flex-wrap: wrap;
     justify-content: center;
+  }
+}
+
+/* =====================================================================
+   TỐI ƯU HIỆU NĂNG — CUỘN MƯỢT 60FPS
+   Mọi hiệu ứng chạy liên tục đều xử lý trên GPU (transform / opacity),
+   giúp trình duyệt không phải vẽ lại trang khi cuộn.
+   ===================================================================== */
+
+/* --- Hiệu ứng hiện chữ dần khi cuộn: mở mượt bằng clip-path không ép reflow --- */
+.swarm-build-in {
+  animation: swarm-text-build 780ms cubic-bezier(0.22, 1, 0.36, 1)
+    var(--build-delay, 0ms) both;
+  will-change: clip-path, opacity, transform;
+}
+
+.swarm-fade-away {
+  animation: swarm-text-away 520ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  will-change: clip-path, opacity;
+}
+
+@keyframes swarm-text-build {
+  0% {
+    clip-path: inset(-14px 100% -14px -14px);
+    opacity: 0.22;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    clip-path: inset(-14px -14px -14px -14px);
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes swarm-text-away {
+  0% {
+    clip-path: inset(-14px -14px -14px -14px);
+    opacity: 1;
+  }
+  50% {
+    clip-path: inset(-14px 0 -14px 20%);
+    opacity: 0.55;
+  }
+  100% {
+    clip-path: inset(-14px -14px -14px -14px);
+    opacity: 1;
+  }
+}
+
+/* --- Logo trung tâm nổi nhẹ (dùng CSS thay vì JS) --- */
+.hero-perspective {
+  animation: hero-float 4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes hero-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+/* --- Vòng sáng sau logo: xoay cả lớp thay vì vẽ lại gradient mỗi khung hình --- */
+.hero-led-aura {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: 250px;
+  height: 250px;
+  margin: -125px 0 0 -125px;
+  background: conic-gradient(#22d3ee, #a855f7, #f43f5e, #fbbf24, #10b981, #22d3ee);
+  animation: gpu-spin 6s linear infinite;
+  will-change: transform;
+}
+
+/* --- Viền LED chạy bằng GPU -----------------------------------------------
+   ::before = dải cầu vồng xoay (chỉ dùng transform)
+   ::after  = nền đặc bên trong, chừa lại viền LED 2px bao quanh            */
+.led-pill,
+.led-badge-card,
+.counter,
+.panel-icon-box {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  animation: none;
+}
+
+.led-pill {
+  padding: 9px 22px;
+}
+
+.led-badge-card {
+  padding: 12px 20px;
+}
+
+.counter {
+  padding: 14px 28px;
+}
+
+.led-pill::before,
+.led-badge-card::before,
+.counter::before,
+.panel-icon-box::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 160%;
+  aspect-ratio: 1;
+  z-index: -2;
+  background: conic-gradient(#22d3ee, #a855f7, #f43f5e, #fbbf24, #10b981, #22d3ee);
+  transform: translate(-50%, -50%);
+  animation: led-ring-spin var(--led-speed, 3s) linear infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.panel-icon-box::before {
+  width: 200%;
+  animation-duration: 4s;
+}
+
+.led-badge-card::before {
+  background: conic-gradient(
+    var(--badge-c1, #22d3ee),
+    var(--badge-c2, #a855f7),
+    #fbbf24,
+    var(--badge-c1, #22d3ee)
+  );
+}
+
+.led-badge-card:hover::before {
+  background: conic-gradient(#22d3ee, #a855f7, #f43f5e, #fbbf24, #10b981, #22d3ee);
+}
+
+.led-pill::after,
+.led-badge-card::after,
+.counter::after,
+.panel-icon-box::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  left: 2px;
+  top: 2px;
+  width: auto;
+  height: auto;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--surface-solid);
+  transform: none;
+  transition: background-color 0.25s ease;
+  pointer-events: none;
+}
+
+.led-badge-card:hover {
+  background: none;
+}
+
+.led-badge-card:hover::after {
+  background: var(--surface-solid-hover);
+}
+
+/* Nút đếm giữ nền chuyển sắc + tia sáng lướt qua khi rê chuột */
+.counter::after {
+  inset: 2.5px;
+  background:
+    linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%)
+      -150% 0 / 250% 100% no-repeat,
+    linear-gradient(135deg, var(--counter-fill-1), var(--counter-fill-2));
+  transition: background-position 0.6s ease;
+}
+
+.counter:hover::after {
+  left: 2.5px;
+  background-position: 150% 0, 0 0;
+}
+
+@keyframes led-ring-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes gpu-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- Tia laser: dùng transform thay vì `left` (không tính lại layout) --- */
+.laser-beam::before {
+  left: 0;
+  animation: laser-sweep-gpu 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+@keyframes laser-sweep-gpu {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(350%, 0, 0);
+  }
+}
+
+/* --- Tách lớp quầng mờ tĩnh để chữ động phía trên nhẹ hơn --- */
+.sparkle-title-wrap::before {
+  transform: translateZ(0);
+}
+
+/* --- Thanh kỹ năng: giãn bằng scaleX (cấu hình trong JSX) --- */
+.skill-fill {
+  will-change: transform;
+}
+
+/* --- Điện thoại: giảm hiệu ứng nặng, giữ cuộn tự nhiên --- */
+@media (hover: none) {
+  .ambient-spotlight {
+    opacity: 0.6;
+  }
+
+  .info-row:hover,
+  .skill-item:hover,
+  .tech-tag:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swarm-build-in,
+  .swarm-fade-away,
+  .hero-perspective,
+  .hero-led-aura,
+  .led-pill::before,
+  .led-badge-card::before,
+  .counter::before,
+  .panel-icon-box::before,
+  .laser-beam::before,
+  .char-sparkle,
+  .highlight-multicolor,
+  .twinkle-star {
+    animation: none !important;
   }
 }

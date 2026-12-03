@@ -5,7 +5,7 @@
 }
 
 :root {
-  /* High-Contrast Cyber Dark Theme — Razor-sharp text readability */
+  /* Giao diện tối Cyber tương phản cao — giữ chữ luôn sắc nét, dễ đọc */
   --text: #dce4f2;
   --text-muted: #b8c4dc;
   --text-h: #ffffff;
@@ -32,7 +32,7 @@
     0 14px 32px -6px rgba(0, 0, 0, 0.6),
     0 0 24px -4px rgba(168, 85, 247, 0.28);
 
-  /* High-luminance rainbow stops for dark backgrounds */
+  /* Dải màu cầu vồng độ sáng cao cho nền tối */
   --rainbow-1: #67e8f9;
   --rainbow-2: #93c5fd;
   --rainbow-3: #d8b4fe;
@@ -60,7 +60,7 @@
   }
 }
 
-/* High-Contrast Light Crystal Theme — Deep readable tones on crisp white */
+/* Giao diện sáng Crystal tương phản cao — tông màu đậm rõ trên nền trắng */
 [data-theme='light'] {
   --text: #1e293b;
   --text-muted: #475569;
@@ -88,7 +88,7 @@
     0 12px 28px -6px rgba(15, 23, 42, 0.12),
     0 4px 12px -2px rgba(124, 58, 237, 0.12);
 
-  /* Deep jewel rainbow stops for crisp legibility on light backgrounds */
+  /* Dải màu cầu vồng tông đậm giúp chữ rõ nét trên nền sáng */
   --rainbow-1: #0369a1;
   --rainbow-2: #1d4ed8;
   --rainbow-3: #6d28d9;
@@ -107,13 +107,23 @@
 body {
   margin: 0;
   background-color: var(--bg);
+  overflow-x: hidden;
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+/* Nền phát sáng cố định trên layer GPU riêng (thay cho background-attachment: fixed
+   vốn ép trình duyệt vẽ lại toàn màn hình mỗi khung hình cuộn). */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
   background-image:
     radial-gradient(circle at 15% 15%, rgba(168, 85, 247, 0.1), transparent 38%),
     radial-gradient(circle at 85% 20%, rgba(34, 211, 238, 0.08), transparent 36%),
     radial-gradient(circle at 50% 85%, rgba(244, 63, 94, 0.08), transparent 42%);
-  background-attachment: fixed;
-  overflow-x: hidden;
-  transition: background-color 0.35s ease, color 0.35s ease;
+  transform: translateZ(0);
 }
 
 #root {
