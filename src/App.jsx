@@ -123,14 +123,6 @@ function CursorSparkleCanvas({ enabled }) {
         const agents = [];
         const timers = new Set();
 
-        const later = (fn, ms) => {
-            const id = window.setTimeout(() => {
-                timers.delete(id);
-                fn();
-            }, ms);
-            timers.add(id);
-        };
-
         const resize = () => {
             vw = window.innerWidth;
             vh = window.innerHeight;
@@ -192,8 +184,18 @@ function CursorSparkleCanvas({ enabled }) {
             spawnCursorTrail(e.clientX, e.clientY, 18, 2.0, true);
         };
 
-        // ---------- Đàn trỏ bay hướng về từng div để xây nên thông tin khi cuộn ----------
+        // ---------- Đàn trỏ bay hướng về từng div để xây nên thông tin khi cuộn lên/xuống ----------
         const buildTargets = [...document.querySelectorAll(SCROLL_TARGET_SELECTOR)];
+        const elTimers = new WeakMap();
+
+        const clearElTimer = (el) => {
+            const id = elTimers.get(el);
+            if (id) {
+                window.clearTimeout(id);
+                timers.delete(id);
+                elTimers.delete(el);
+            }
+        };
 
         const spawnBuildersForDiv = (rect, delayMs, order, dir = 1) => {
             const sy = window.scrollY;
@@ -234,10 +236,11 @@ function CursorSparkleCanvas({ enabled }) {
             ensureLoop();
         };
 
-        // Đánh dấu các phần tử dưới nếp gấp để chờ đàn trỏ bay tới xây khi cuộn
+        // Đánh dấu các phần tử ngoài màn hình lúc đầu để chờ đàn trỏ bay tới xây khi cuộn
         const foldLimit = window.innerHeight * 0.93;
         buildTargets.forEach((el) => {
-            if (el.getBoundingClientRect().top > foldLimit) {
+            const rect = el.getBoundingClientRect();
+            if (rect.top > foldLimit || rect.bottom < 0) {
                 el.classList.add("div-pending");
             }
         });
@@ -245,20 +248,32 @@ function CursorSparkleCanvas({ enabled }) {
         let hasScrolled = window.scrollY > 4;
         let prevScrollY = window.scrollY;
         let scrollDir = 1;
-        let lastScoutAt = 0;
 
-        const revealDiv = (el, rect, delay, order) => {
-            if (!el.classList.contains("div-pending") || el.classList.contains("div-built")) return;
+        const revealDiv = (el, rect, delay, order, dir) => {
+            clearElTimer(el);
             el.style.setProperty("--build-delay", `${delay}ms`);
+            el.style.setProperty("--build-y", dir > 0 ? "18px" : "-18px");
+            if (!el.classList.contains("div-pending")) {
+                el.classList.add("div-pending");
+            }
+            el.classList.remove("div-built");
             requestAnimationFrame(() => {
-                el.classList.add("div-built");
+                requestAnimationFrame(() => {
+                    el.classList.add("div-built");
+                });
             });
-            later(() => {
+            const id = window.setTimeout(() => {
+                timers.delete(id);
+                elTimers.delete(el);
                 el.classList.remove("div-pending", "div-built");
                 el.style.removeProperty("--build-delay");
+                el.style.removeProperty("--build-y");
             }, delay + 720);
+            timers.add(id);
+            elTimers.set(el, id);
+
             if (rect.width > 0 && rect.height > 0) {
-                spawnBuildersForDiv(rect, delay, order, scrollDir);
+                spawnBuildersForDiv(rect, delay, order, dir);
             }
         };
 
@@ -268,62 +283,38 @@ function CursorSparkleCanvas({ enabled }) {
                 entries.forEach((entry) => {
                     const el = entry.target;
                     if (!entry.isIntersecting) {
-                        // An toàn: nếu cuộn nhanh vượt qua div lên trên, hiện ngay không để kẹt ẩn
-                        if (entry.boundingClientRect.bottom < 0 && el.classList.contains("div-pending")) {
-                            el.classList.remove("div-pending", "div-built");
-                            el.style.removeProperty("--build-delay");
-                            observer.unobserve(el);
+                        // Khi div cuộn ra hẳn khỏi màn hình, reset về chờ xây lại cho lượt lướt lên/xuống tiếp theo
+                        if (hasScrolled || window.scrollY > 4) {
+                            clearElTimer(el);
+                            el.classList.remove("div-built");
+                            el.classList.add("div-pending");
                         }
                         return;
                     }
-                    observer.unobserve(el);
-                    if (!el.classList.contains("div-pending")) return;
 
                     if (hasScrolled || window.scrollY > 4) {
                         hasScrolled = true;
-                        const delay = Math.min(order * 70, 280);
-                        revealDiv(el, entry.boundingClientRect, delay, order);
+                        const delay = Math.min(order * 65, 260);
+                        revealDiv(el, entry.boundingClientRect, delay, order, scrollDir);
                         order++;
                     } else {
+                        clearElTimer(el);
                         el.classList.remove("div-pending", "div-built");
                     }
                 });
             },
-            { threshold: 0.08, rootMargin: "0px 0px -3% 0px" },
+            { threshold: 0.02, rootMargin: "0px" },
         );
 
-        buildTargets.forEach((el) => {
-            if (el.classList.contains("div-pending")) {
-                observer.observe(el);
-            }
-        });
+        buildTargets.forEach((el) => observer.observe(el));
 
-        // Khi tiếp tục cuộn lên/xuống sau khi các div đã xây xong, giữ đàn trỏ lướt nhẹ quanh các mục
         const onScroll = () => {
-            const now = performance.now();
             const currentSY = window.scrollY;
             if (currentSY !== prevScrollY) {
                 scrollDir = currentSY > prevScrollY ? 1 : -1;
                 prevScrollY = currentSY;
             }
             if (currentSY > 4) hasScrolled = true;
-            if (!hasScrolled || now - lastScoutAt < 250) return;
-            lastScoutAt = now;
-
-            if (agents.length < 12) {
-                const visible = [];
-                for (let i = 0; i < buildTargets.length && visible.length < 4; i++) {
-                    const el = buildTargets[i];
-                    if (el.classList.contains("div-pending")) continue;
-                    const rect = el.getBoundingClientRect();
-                    if (rect.bottom >= 64 && rect.top <= vh - 72 && rect.width > 0) {
-                        visible.push(rect);
-                    }
-                }
-                visible.forEach((rect, idx) => {
-                    spawnBuildersForDiv(rect, idx * 45, idx + 3, scrollDir);
-                });
-            }
         };
 
         window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -515,6 +506,7 @@ function CursorSparkleCanvas({ enabled }) {
             buildTargets.forEach((el) => {
                 el.classList.remove("div-pending", "div-built");
                 el.style.removeProperty("--build-delay");
+                el.style.removeProperty("--build-y");
             });
         };
     }, [enabled]);

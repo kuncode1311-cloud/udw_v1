@@ -1177,7 +1177,7 @@
 /* --- Hiệu ứng xây từng div mượt mà khi trỏ chuột hướng tới (GPU only, không clip-path) --- */
 .div-pending {
   opacity: 0;
-  transform: translate3d(0, 20px, 0) scale(0.97);
+  transform: translate3d(0, var(--build-y, 18px), 0) scale(0.97);
   will-change: opacity, transform;
 }
 
