@@ -49,6 +49,17 @@ const SPARKLE_COLORS = [
     "#ec4899",
     "#38bdf8",
 ];
+// Các ký tự mã nguồn lấp lánh bay theo con trỏ chuột
+const SWARM_DATA = ["01", "10", "</>", "{ }", "const", "=>", "UI", "API"];
+const AGENT_NAMES = ["Atlas", "Nova", "Pixel", "Orbit", "Echo", "Flux", "Kite", "Mira", "Byte", "Iris"];
+const TERMINAL_LINES = [
+    "ĐANG ĐỒNG BỘ GIAO DIỆN // LÊ MINH TRÍ",
+    "const yTuong = sangTao.map(hienThucHoa)",
+    "TRỎ CHUỘT ĐA SẮC // 60FPS MƯỢT MÀ",
+    "REACT + VITE // GIAO DIỆN SẴN SÀNG",
+];
+const SCROLL_TARGET_SELECTOR =
+    "h1, h2, .led-badge-card, .info-row, .skill-item, .tech-tag, #spacer";
 
 const FLOATING_STARS = [
   { top: '-10px', left: '0px', color: '#22d3ee', size: 19, dur: '1.9s', delay: '0s' },
@@ -83,10 +94,12 @@ const SKILLS = [
 ];
 
 /*
- * Lớp Canvas hạt sao lấp lánh bám theo con trỏ chuột (60fps):
- *  - Chỉ vẽ các hạt sao 4 cánh nhẹ khi rê chuột hoặc nhấn chuột, không can thiệp
- *    vào cuộn trang và không đọc layout DOM nên cuộn luôn mượt tuyệt đối.
- *  - Tự động dừng vòng lặp requestAnimationFrame khi hạt tan hết (0% CPU lúc rảnh).
+ * Lớp Canvas hiệu ứng con trỏ chuột 60fps:
+ *  - Đuôi con trỏ khi rê chuột & nhấn chuột: các mũi tên trỏ nhỏ nhiều màu,
+ *    sao 4 cánh và mảnh ký tự code bay nhẹ theo chuột.
+ *  - Đàn trỏ chuột bay khi cuộn trang: tối đa 4-5 trỏ mỗi nhịp cuộn, bay tới
+ *    mép các mục đang hiển thị kèm thanh terminal mini (không cắt/ẩn chữ DOM
+ *    nên không bao giờ bị lỗi render vỡ hay đơ trang).
  */
 function CursorSparkleCanvas({ enabled }) {
     const canvasRef = useRef(null);
@@ -104,6 +117,7 @@ function CursorSparkleCanvas({ enabled }) {
         let rafId = 0;
         let running = false;
         const particles = [];
+        const agents = [];
 
         const resize = () => {
             vw = window.innerWidth;
@@ -122,45 +136,111 @@ function CursorSparkleCanvas({ enabled }) {
             rafId = requestAnimationFrame(render);
         };
 
-        const spawnStars = (x, y, count, speedScale) => {
+        const spawnCursorTrail = (x, y, count, speedScale, withCode) => {
+            const sy = window.scrollY;
             for (let i = 0; i < count; i++) {
                 const angle = Math.random() * Math.PI * 2;
-                const speed = (0.45 + Math.random() * 1.35) * speedScale;
+                const speed = (0.55 + Math.random() * 1.3) * speedScale;
                 particles.push({
                     x,
-                    y,
+                    y: y + sy,
                     vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed - 0.2,
-                    size: 2.6 + Math.random() * 2.6,
+                    vy: Math.sin(angle) * speed - 0.15,
+                    size: 7.5 + Math.random() * 4,
+                    kind: i % 2 === 0 ? "cursor" : "star",
                     color: SPARKLE_COLORS[(Math.random() * SPARKLE_COLORS.length) | 0],
+                    label:
+                        withCode && i === 0 && Math.random() < 0.25
+                            ? SWARM_DATA[(Math.random() * SWARM_DATA.length) | 0]
+                            : "",
                     life: 1,
-                    decay: 0.032 + Math.random() * 0.015,
+                    decay: 0.026 + Math.random() * 0.01,
                     rotation: Math.random() * Math.PI,
-                    rotSpeed: (Math.random() - 0.5) * 0.12,
+                    rotSpeed: (Math.random() - 0.5) * 0.1,
                 });
             }
-            if (particles.length > 56) {
-                particles.splice(0, particles.length - 56);
+            if (particles.length > 72) {
+                particles.splice(0, particles.length - 72);
             }
             ensureLoop();
         };
 
+        // ---------- Đuôi trỏ bám theo con trỏ chuột của người dùng ----------
         let lastX = -100;
         let lastY = -100;
         const onPointerMove = (e) => {
             if (e.pointerType !== "mouse") return;
-            if (Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) < 16) return;
+            if (Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) < 13) return;
             lastX = e.clientX;
             lastY = e.clientY;
-            spawnStars(e.clientX, e.clientY, 2, 0.85);
+            spawnCursorTrail(e.clientX, e.clientY, 2, 0.9, true);
         };
 
         const onClick = (e) => {
-            spawnStars(e.clientX, e.clientY, 12, 1.85);
+            spawnCursorTrail(e.clientX, e.clientY, 10, 1.8, true);
+        };
+
+        // ---------- Đàn trỏ bay nhẹ khi cuộn (không che/cắt chữ thật) ----------
+        const scrollTargets = [...document.querySelectorAll(SCROLL_TARGET_SELECTOR)];
+        let prevScrollY = window.scrollY;
+        let scrollDir = 1;
+        let lastScrollAt = 0;
+
+        const onScroll = () => {
+            const now = performance.now();
+            const currentSY = window.scrollY;
+            if (currentSY !== prevScrollY) {
+                scrollDir = currentSY > prevScrollY ? 1 : -1;
+                prevScrollY = currentSY;
+            }
+            if (currentSY <= 4) return;
+            if (now - lastScrollAt < 320) return;
+            lastScrollAt = now;
+
+            const maxAgents = vw < 600 ? 2 : 4;
+            let spawned = 0;
+            for (let i = 0; i < scrollTargets.length && spawned < maxAgents; i++) {
+                if (Math.random() > 0.55 && i < scrollTargets.length - maxAgents) continue;
+                const rect = scrollTargets[i].getBoundingClientRect();
+                if (rect.bottom < 70 || rect.top > vh - 70 || rect.width <= 0) continue;
+
+                const color = SPARKLE_COLORS[(spawned + ((now / 320) | 0)) % SPARKLE_COLORS.length];
+                const edgeX = rect.left + rect.width * (0.12 + Math.random() * 0.76);
+                agents.push({
+                    x: Math.random() * vw,
+                    y: scrollDir > 0 ? currentSY + vh - 10 : currentSY + 12,
+                    tx: Math.min(vw - 36, Math.max(20, edgeX)),
+                    ty: currentSY + Math.min(vh - 86, Math.max(48, rect.top + rect.height * 0.5)),
+                    color,
+                    name: AGENT_NAMES[(spawned + ((now / 320) | 0)) % AGENT_NAMES.length],
+                    speed: 1.35 + Math.random() * 0.45,
+                    phase: Math.random() * Math.PI * 2,
+                    life: 1,
+                    landed: false,
+                });
+                spawned++;
+            }
+            if (agents.length > 12) agents.splice(0, agents.length - 12);
+            if (agents.length) ensureLoop();
         };
 
         window.addEventListener("pointermove", onPointerMove, { passive: true });
         window.addEventListener("click", onClick, { passive: true });
+        window.addEventListener("scroll", onScroll, { passive: true });
+
+        const drawCursor = (cx, cy, size, rot) => {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(rot);
+            ctx.beginPath();
+            ctx.moveTo(-size * 0.25, -size * 0.55);
+            ctx.lineTo(size * 0.5, size * 0.38);
+            ctx.lineTo(size * 0.06, size * 0.34);
+            ctx.lineTo(-size * 0.12, size * 0.66);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        };
 
         const drawStar = (cx, cy, outerR, innerR, rot) => {
             ctx.save();
@@ -180,16 +260,65 @@ function CursorSparkleCanvas({ enabled }) {
             ctx.restore();
         };
 
-        function render() {
+        function render(now) {
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, vw, vh);
+            const sy = window.scrollY;
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+
+            for (let i = agents.length - 1; i >= 0; i--) {
+                const a = agents[i];
+                const dx = a.tx - a.x;
+                const dy = a.ty - a.y;
+                a.phase += 0.09;
+                a.x += dx * 0.09 * a.speed;
+                a.y += dy * 0.09 * a.speed + Math.sin(a.phase) * 0.35;
+
+                if (Math.hypot(dx, dy) < 18 && !a.landed) {
+                    a.landed = true;
+                    if (particles.length < 64) {
+                        particles.push({
+                            x: a.tx,
+                            y: a.ty,
+                            vx: (Math.random() - 0.5) * 0.8,
+                            vy: -0.35,
+                            size: 5,
+                            kind: "star",
+                            color: a.color,
+                            label: SWARM_DATA[(Math.random() * SWARM_DATA.length) | 0],
+                            life: 1,
+                            decay: 0.02,
+                            rotation: 0,
+                            rotSpeed: 0.08,
+                        });
+                    }
+                }
+                if (a.landed) a.life -= 0.03;
+                if (a.life <= 0) {
+                    agents.splice(i, 1);
+                    continue;
+                }
+
+                const screenY = a.y - sy;
+                if (screenY < -40 || screenY > vh + 40) continue;
+                const size = vw < 600 ? 14 : 18;
+                const angle = Math.atan2(dy, dx) + Math.PI / 2;
+                ctx.fillStyle = a.color;
+                ctx.globalAlpha = a.life * 0.24;
+                drawCursor(a.x, screenY, size * 1.75, angle);
+                ctx.globalAlpha = a.life;
+                drawCursor(a.x, screenY, size, angle);
+                ctx.font = "600 11px 'JetBrains Mono', monospace";
+                ctx.fillText(a.name, a.x + 10, screenY + 13);
+            }
 
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
                 p.x += p.vx;
                 p.y += p.vy;
                 p.vx *= 0.96;
-                p.vy = p.vy * 0.96 + 0.015;
+                p.vy = p.vy * 0.96 + 0.012;
                 p.rotation += p.rotSpeed;
                 p.life -= p.decay;
 
@@ -198,13 +327,46 @@ function CursorSparkleCanvas({ enabled }) {
                     continue;
                 }
 
-                ctx.globalAlpha = p.life;
+                const py = p.y - sy;
+                if (py < -36 || py > vh + 36) continue;
                 ctx.fillStyle = p.color;
-                drawStar(p.x, p.y, p.size * 1.5, p.size * 0.5, p.rotation);
+                if (p.kind === "cursor") {
+                    ctx.globalAlpha = p.life * 0.22;
+                    drawCursor(p.x, py, p.size * 1.55, p.rotation);
+                    ctx.globalAlpha = p.life;
+                    drawCursor(p.x, py, p.size, p.rotation);
+                } else {
+                    ctx.globalAlpha = p.life;
+                    drawStar(p.x, py, p.size * 0.85, p.size * 0.28, p.rotation);
+                }
+                if (p.label) {
+                    ctx.font = "600 11px 'JetBrains Mono', monospace";
+                    ctx.fillText(p.label, p.x + 8, py - 6);
+                }
+            }
+
+            if (agents.length > 0) {
+                const w = Math.min(440, vw - 32);
+                const cy = vh - 56;
+                const line = TERMINAL_LINES[((now / 4200) | 0) % TERMINAL_LINES.length];
+                const chars = Math.min(((now % 4200) / 45) | 0, Math.max(12, ((w - 48) / 7) | 0));
+                ctx.globalAlpha = 0.86;
+                ctx.fillStyle = "rgba(3, 9, 18, 0.86)";
+                ctx.strokeStyle = "rgba(34, 211, 238, 0.45)";
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.roundRect(16, cy, w, 40, 8);
+                ctx.fill();
+                ctx.stroke();
+                ctx.font = "600 11px 'JetBrains Mono', monospace";
+                ctx.fillStyle = "#22d3ee";
+                ctx.fillText(`> ${line.slice(0, chars)}`, 28, cy + 20);
+                ctx.fillStyle = "#a3e635";
+                ctx.fillRect(Math.min(36 + chars * 7, 16 + w - 16), cy + 12, 5, 14);
             }
             ctx.globalAlpha = 1;
 
-            if (particles.length > 0) {
+            if (agents.length > 0 || particles.length > 0) {
                 rafId = requestAnimationFrame(render);
             } else {
                 running = false;
@@ -218,6 +380,7 @@ function CursorSparkleCanvas({ enabled }) {
             window.removeEventListener("resize", resize);
             window.removeEventListener("pointermove", onPointerMove);
             window.removeEventListener("click", onClick);
+            window.removeEventListener("scroll", onScroll);
         };
     }, [enabled]);
 
