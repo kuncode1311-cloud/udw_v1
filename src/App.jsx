@@ -14,6 +14,8 @@ import {
     Code2,
     Copy,
     Cpu,
+    Crown,
+    Flame,
     GraduationCap,
     Hash,
     IdCard,
@@ -21,6 +23,7 @@ import {
     Sparkles,
     Sun,
     UserCheck,
+    WandSparkles,
     Zap,
 } from "lucide-react";
 import heroImg from "./assets/hero.png";
@@ -95,6 +98,11 @@ const SKILLS = [
     { label: "Hiệu ứng CSS, Neon LED & Motion 3D", level: "95%" },
     { label: "Tư duy Lập trình & Giải quyết vấn đề (CNTT)", level: "89%" },
 ];
+const VIP_ROLES = [
+    "⚡ Sinh viên Công nghệ thông tin • K24",
+    "✨ Đam mê React 19 & Giao diện tương tác",
+    "🚀 Lớp CD24CT2 • MSSV 501240045 • STT #32",
+];
 
 /*
  * Lớp Canvas hiệu ứng con trỏ chuột 60fps:
@@ -103,8 +111,10 @@ const SKILLS = [
  *    vào đúng div đó (kèm tia dẫn hướng mảnh) để xây nên thông tin mượt mà bằng
  *    opacity + transform trên GPU — không dùng clip-path nên không bao giờ bị vỡ/cắt chữ.
  */
-function CursorSparkleCanvas({ enabled }) {
+function CursorSparkleCanvas({ enabled, vipDense }) {
     const canvasRef = useRef(null);
+    const vipRef = useRef(vipDense);
+    vipRef.current = vipDense;
 
     useEffect(() => {
         if (!enabled) return;
@@ -163,8 +173,9 @@ function CursorSparkleCanvas({ enabled }) {
                     rotSpeed: (Math.random() - 0.5) * 0.1,
                 });
             }
-            if (particles.length > 170) {
-                particles.splice(0, particles.length - 170);
+            const maxParticles = vipRef.current ? 190 : 100;
+            if (particles.length > maxParticles) {
+                particles.splice(0, particles.length - maxParticles);
             }
             ensureLoop();
         };
@@ -174,14 +185,15 @@ function CursorSparkleCanvas({ enabled }) {
         let lastY = -100;
         const onPointerMove = (e) => {
             if (e.pointerType !== "mouse") return;
-            if (Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) < 8) return;
+            const minDist = vipRef.current ? 7 : 12;
+            if (Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) < minDist) return;
             lastX = e.clientX;
             lastY = e.clientY;
-            spawnCursorTrail(e.clientX, e.clientY, 4, 1.0, true);
+            spawnCursorTrail(e.clientX, e.clientY, vipRef.current ? 5 : 3, 1.05, true);
         };
 
         const onClick = (e) => {
-            spawnCursorTrail(e.clientX, e.clientY, 18, 2.0, true);
+            spawnCursorTrail(e.clientX, e.clientY, vipRef.current ? 22 : 12, 2.1, true);
         };
 
         // ---------- Đàn trỏ bay hướng về từng div để xây nên thông tin khi cuộn lên/xuống ----------
@@ -199,19 +211,19 @@ function CursorSparkleCanvas({ enabled }) {
 
         const spawnBuildersForDiv = (rect, delayMs, order, dir = 1) => {
             const sy = window.scrollY;
-            const count = vw < 600 ? 2 : 3;
+            const count = vw < 600 ? 2 : vipRef.current ? 4 : 2;
             const now = performance.now();
 
             for (let k = 0; k < count; k++) {
                 const tx = Math.min(
                     vw - 24,
-                    Math.max(18, rect.left + rect.width * (0.14 + (k / count) * 0.72 + Math.random() * 0.1)),
+                    Math.max(18, rect.left + rect.width * (0.12 + (k / count) * 0.74 + Math.random() * 0.1)),
                 );
                 const ty =
                     sy +
                     Math.min(
                         vh - 76,
-                        Math.max(42, rect.top + rect.height * (0.3 + Math.random() * 0.4)),
+                        Math.max(42, rect.top + rect.height * (0.28 + Math.random() * 0.44)),
                     );
                 const sx = k === 0 ? -20 : k === 1 ? vw + 20 : Math.random() * vw;
                 const syStart = dir > 0 ? sy + vh + 24 : sy - 24;
@@ -219,12 +231,13 @@ function CursorSparkleCanvas({ enabled }) {
                 agents.push({
                     sx,
                     sy: syStart,
-                    cx: (sx + tx) * 0.5 + (Math.random() - 0.5) * 180,
-                    cy: (syStart + ty) * 0.5 + (dir > 0 ? 40 : -40),
+                    cx: (sx + tx) * 0.5 + (Math.random() - 0.5) * 200,
+                    cy: (syStart + ty) * 0.5 + (dir > 0 ? 44 : -44),
                     tx,
                     ty,
-                    start: now + delayMs * 0.4 + k * 55,
-                    dur: 420 + k * 60,
+                    trail: [],
+                    start: now + delayMs * 0.4 + k * 48,
+                    dur: 430 + k * 55,
                     color: SPARKLE_COLORS[(order + k) % SPARKLE_COLORS.length],
                     name: AGENT_NAMES[agentSeq++ % AGENT_NAMES.length],
                     beam: true,
@@ -232,7 +245,8 @@ function CursorSparkleCanvas({ enabled }) {
                     fade: 1,
                 });
             }
-            if (agents.length > 36) agents.splice(0, agents.length - 36);
+            const maxAgents = vipRef.current ? 42 : 20;
+            if (agents.length > maxAgents) agents.splice(0, agents.length - maxAgents);
             ensureLoop();
         };
 
@@ -409,16 +423,38 @@ function CursorSparkleCanvas({ enabled }) {
                 activeAgents++;
                 if (y < -40 || y > vh + 40) continue;
 
-                // Tia dẫn hướng mảnh từ con trỏ hướng thẳng về vị trí div đang được xây
+                // Lưu vệt chuyển động 5 điểm để vẽ đuôi trỏ mượt như sao băng
+                a.trail.push({ x, y: y + sy });
+                if (a.trail.length > 6) a.trail.shift();
+
+                if (a.trail.length > 1) {
+                    ctx.save();
+                    ctx.strokeStyle = a.color;
+                    ctx.lineWidth = 2;
+                    ctx.globalAlpha = a.fade * 0.32;
+                    ctx.beginPath();
+                    ctx.moveTo(a.trail[0].x, a.trail[0].y - sy);
+                    for (let j = 1; j < a.trail.length; j++) {
+                        ctx.lineTo(a.trail[j].x, a.trail[j].y - sy);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Vòng khóa mục tiêu thu nhỏ dần đúng vị trí div đang được xây + tia dẫn hướng
                 if (a.beam && t < 0.96) {
                     ctx.save();
                     ctx.strokeStyle = a.color;
-                    ctx.globalAlpha = a.fade * 0.28 * (1 - t * 0.5);
-                    ctx.lineWidth = 1.25;
+                    ctx.globalAlpha = a.fade * 0.3 * (1 - t * 0.4);
+                    ctx.lineWidth = 1.2;
                     ctx.setLineDash([4, 4]);
                     ctx.beginPath();
                     ctx.moveTo(x, y);
                     ctx.lineTo(a.tx, tyScreen);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.beginPath();
+                    ctx.arc(a.tx, tyScreen, 22 * (1 - t) + 4, 0, Math.PI * 2);
                     ctx.stroke();
                     ctx.restore();
                 }
@@ -466,23 +502,30 @@ function CursorSparkleCanvas({ enabled }) {
             }
 
             if (activeAgents > 0) {
-                const w = Math.min(440, vw - 32);
-                const cy = vh - 56;
+                const w = Math.min(460, vw - 32);
+                const cy = vh - 62;
                 const line = TERMINAL_LINES[((now / 4200) | 0) % TERMINAL_LINES.length];
                 const chars = Math.min(((now % 4200) / 45) | 0, Math.max(12, ((w - 48) / 7) | 0));
-                ctx.globalAlpha = 0.86;
-                ctx.fillStyle = "rgba(3, 9, 18, 0.86)";
-                ctx.strokeStyle = "rgba(34, 211, 238, 0.45)";
-                ctx.lineWidth = 1;
+                ctx.globalAlpha = 0.9;
+                ctx.fillStyle = "rgba(5, 10, 24, 0.9)";
+                ctx.strokeStyle = "rgba(34, 211, 238, 0.55)";
+                ctx.lineWidth = 1.25;
                 ctx.beginPath();
-                ctx.roundRect(16, cy, w, 40, 8);
+                ctx.roundRect(16, cy, w, 46, 10);
                 ctx.fill();
                 ctx.stroke();
+                ctx.fillStyle = "#10b981";
+                ctx.beginPath();
+                ctx.arc(28, cy + 14, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.font = "700 10px 'JetBrains Mono', monospace";
+                ctx.fillStyle = "#c084fc";
+                ctx.fillText(`VIP HUD • ${activeAgents} TRỎ ĐANG XÂY DIV`, 38, cy + 14);
                 ctx.font = "600 11px 'JetBrains Mono', monospace";
                 ctx.fillStyle = "#22d3ee";
-                ctx.fillText(`> ${line.slice(0, chars)}`, 28, cy + 20);
+                ctx.fillText(`> ${line.slice(0, chars)}`, 26, cy + 32);
                 ctx.fillStyle = "#a3e635";
-                ctx.fillRect(Math.min(36 + chars * 7, 16 + w - 16), cy + 12, 5, 14);
+                ctx.fillRect(Math.min(34 + chars * 7, 16 + w - 16), cy + 25, 5, 13);
             }
             ctx.globalAlpha = 1;
 
@@ -584,6 +627,9 @@ function SpotlightPanel({ id, children }) {
 function App() {
     const [count, setCount] = useState(32);
     const [theme, setTheme] = useState("dark");
+    const [turboLed, setTurboLed] = useState(true);
+    const [vipDense, setVipDense] = useState(true);
+    const [roleIdx, setRoleIdx] = useState(0);
     const sparklesOn = true;
     const [copiedField, setCopiedField] = useState("");
 
@@ -600,12 +646,20 @@ function App() {
     }, [theme]);
 
     const { scrollYProgress } = useScroll();
+    const smoothProgress = useSpring(scrollYProgress, { stiffness: 260, damping: 28 });
 
     useEffect(() => {
         document.documentElement.style.setProperty(
             "--led-speed",
-            "1.15s",
+            turboLed ? "0.95s" : "2.4s",
         );
+    }, [turboLed]);
+
+    useEffect(() => {
+        const timer = window.setInterval(() => {
+            setRoleIdx((i) => (i + 1) % VIP_ROLES.length);
+        }, 2800);
+        return () => window.clearInterval(timer);
     }, []);
 
     const handleHeroMove = (e) => {
@@ -626,20 +680,41 @@ function App() {
         const x = e ? e.clientX / window.innerWidth : 0.5;
         const y = e ? e.clientY / window.innerHeight : 0.5;
         confetti({
-            particleCount: 48,
-            spread: 72,
+            particleCount: 55,
+            spread: 78,
             origin: { x, y },
             colors: SPARKLE_COLORS,
         });
     };
 
-    const copyText = (label, text) => {
+    const triggerVipShower = () => {
+        setCount((c) => c + 3);
+        confetti({
+            particleCount: 45,
+            angle: 60,
+            spread: 65,
+            origin: { x: 0.08, y: 0.65 },
+            colors: SPARKLE_COLORS,
+        });
+        confetti({
+            particleCount: 45,
+            angle: 120,
+            spread: 65,
+            origin: { x: 0.92, y: 0.65 },
+            colors: SPARKLE_COLORS,
+        });
+    };
+
+    const copyText = (label, text, e) => {
         navigator.clipboard?.writeText(text);
         setCopiedField(label);
+        const origin = e
+            ? { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight }
+            : { y: 0.55 };
         confetti({
-            particleCount: 28,
-            spread: 55,
-            origin: { y: 0.55 },
+            particleCount: 32,
+            spread: 60,
+            origin,
             colors: SPARKLE_COLORS,
         });
         setTimeout(() => setCopiedField(""), 1800);
@@ -652,12 +727,12 @@ function App() {
             <AmbientSpotlight />
             <MotionDiv
                 className="scroll-progress"
-                style={{ scaleX: scrollYProgress }}
+                style={{ scaleX: smoothProgress }}
                 aria-hidden="true"
             />
-            <CursorSparkleCanvas enabled={sparklesOn} />
+            <CursorSparkleCanvas enabled={sparklesOn} vipDense={vipDense} />
 
-            {/* Thanh trạng thái & nút đổi giao diện phía trên */}
+            {/* Thanh trạng thái & nút điều khiển VIP phía trên */}
             <header className="top-bar">
                 <div className="brand-chip">
                     <span className="live-dot" />
@@ -666,10 +741,43 @@ function App() {
                         className="brand-react-logo"
                         alt="Logo React"
                     />
-                    <span>TRIKUN <span className="brand-subtitle">/ HỒ SƠ CÁ NHÂN</span></span>
+                    <span>TRIKUN <span className="brand-subtitle">/ HỒ SƠ VIP</span></span>
+                    <span className="vip-crown-tag">
+                        <Crown size={12} /> PRO
+                    </span>
                 </div>
 
                 <div className="top-controls">
+                    <button
+                        type="button"
+                        className={`ctrl-btn ${turboLed ? "active" : ""}`}
+                        onClick={() => setTurboLed((v) => !v)}
+                        title="Bật/tắt tốc độ LED Turbo"
+                    >
+                        <Flame size={14} color={turboLed ? "#fbbf24" : "currentColor"} />
+                        {turboLed ? "LED Turbo" : "LED Êm"}
+                    </button>
+
+                    <button
+                        type="button"
+                        className={`ctrl-btn ${vipDense ? "active" : ""}`}
+                        onClick={() => setVipDense((v) => !v)}
+                        title="Đổi mật độ đàn trỏ chuột"
+                    >
+                        <WandSparkles size={14} color={vipDense ? "#22d3ee" : "currentColor"} />
+                        {vipDense ? "Trỏ: Siêu VIP" : "Trỏ: Nhẹ"}
+                    </button>
+
+                    <button
+                        type="button"
+                        className="ctrl-btn vip-fire-btn"
+                        onClick={triggerVipShower}
+                        title="Bắn pháo hoa VIP hai bên"
+                    >
+                        <Sparkles size={14} color="#f43f5e" />
+                        Pháo hoa
+                    </button>
+
                     <button
                         type="button"
                         className="ctrl-btn"
@@ -809,6 +917,12 @@ function App() {
                         </h1>
                     </div>
 
+                    <div className="vip-role-rotator" aria-live="polite">
+                        <span key={roleIdx} className="vip-role-text">
+                            {VIP_ROLES[roleIdx]}
+                        </span>
+                    </div>
+
                     <p className="subtitle-shimmer">
                         Xin chào! Mình là sinh viên ngành{" "}
                         <span className="highlight-multicolor">
@@ -937,13 +1051,20 @@ function App() {
                             </span>
                         </div>
 
-                        <div className="info-row">
+                        <div
+                            className="info-row clickable-row"
+                            onClick={(e) => copyText("mssv", STUDENT_INFO.mssv, e)}
+                            title="Nhấn để sao chép MSSV"
+                        >
                             <span className="info-key">
                                 <IdCard size={16} color="#a855f7" /> Mã số sinh
                                 viên (MSSV)
                             </span>
-                            <span className="info-val">
+                            <span className="info-val row-val-group">
                                 {STUDENT_INFO.mssv}
+                                {copiedField === "mssv" && (
+                                    <span className="copied-toast">Đã chép!</span>
+                                )}
                             </span>
                         </div>
 
@@ -957,12 +1078,19 @@ function App() {
                             </span>
                         </div>
 
-                        <div className="info-row">
+                        <div
+                            className="info-row clickable-row"
+                            onClick={(e) => copyText("class", STUDENT_INFO.className, e)}
+                            title="Nhấn để sao chép Lớp"
+                        >
                             <span className="info-key">
                                 <BookOpen size={16} color="#f43f5e" /> Lớp sinh hoạt
                             </span>
-                            <span className="info-val">
+                            <span className="info-val row-val-group">
                                 {STUDENT_INFO.className}
+                                {copiedField === "class" && (
+                                    <span className="copied-toast">Đã chép!</span>
+                                )}
                             </span>
                         </div>
 
