@@ -59,7 +59,10 @@ const TERMINAL_LINES = [
     "REACT + VITE // GIAO DIỆN SẴN SÀNG",
 ];
 const SCROLL_TARGET_SELECTOR =
-    "h1, h2, .led-badge-card, .info-row, .skill-item, .tech-tag, #spacer";
+    "#next-steps .panel-header, #next-steps .panel-desc, #next-steps .info-row, #next-steps .skill-item, #next-steps .tech-tag, #next-steps ul li, #spacer";
+
+const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+const quad = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
 
 const FLOATING_STARS = [
   { top: '-10px', left: '0px', color: '#22d3ee', size: 19, dur: '1.9s', delay: '0s' },
@@ -95,11 +98,10 @@ const SKILLS = [
 
 /*
  * Lớp Canvas hiệu ứng con trỏ chuột 60fps:
- *  - Đuôi con trỏ khi rê chuột & nhấn chuột: các mũi tên trỏ nhỏ nhiều màu,
- *    sao 4 cánh và mảnh ký tự code bay nhẹ theo chuột.
- *  - Đàn trỏ chuột bay khi cuộn trang: tối đa 4-5 trỏ mỗi nhịp cuộn, bay tới
- *    mép các mục đang hiển thị kèm thanh terminal mini (không cắt/ẩn chữ DOM
- *    nên không bao giờ bị lỗi render vỡ hay đơ trang).
+ *  - Đuôi con trỏ khi rê & nhấn chuột: mũi tên trỏ nhiều màu, sao 4 cánh và mã code nhỏ.
+ *  - Khi cuộn xuống từng div/thành phần: đàn trỏ chuột bay từ ngoài hướng thẳng
+ *    vào đúng div đó (kèm tia dẫn hướng mảnh) để xây nên thông tin mượt mà bằng
+ *    opacity + transform trên GPU — không dùng clip-path nên không bao giờ bị vỡ/cắt chữ.
  */
 function CursorSparkleCanvas({ enabled }) {
     const canvasRef = useRef(null);
@@ -116,8 +118,18 @@ function CursorSparkleCanvas({ enabled }) {
         let dpr = 1;
         let rafId = 0;
         let running = false;
+        let agentSeq = 0;
         const particles = [];
         const agents = [];
+        const timers = new Set();
+
+        const later = (fn, ms) => {
+            const id = window.setTimeout(() => {
+                timers.delete(id);
+                fn();
+            }, ms);
+            timers.add(id);
+        };
 
         const resize = () => {
             vw = window.innerWidth;
@@ -180,12 +192,113 @@ function CursorSparkleCanvas({ enabled }) {
             spawnCursorTrail(e.clientX, e.clientY, 18, 2.0, true);
         };
 
-        // ---------- Đàn trỏ bay nhiều như lúc đầu khi cuộn (không che/cắt chữ thật) ----------
-        const scrollTargets = [...document.querySelectorAll(SCROLL_TARGET_SELECTOR)];
+        // ---------- Đàn trỏ bay hướng về từng div để xây nên thông tin khi cuộn ----------
+        const buildTargets = [...document.querySelectorAll(SCROLL_TARGET_SELECTOR)];
+
+        const spawnBuildersForDiv = (rect, delayMs, order, dir = 1) => {
+            const sy = window.scrollY;
+            const count = vw < 600 ? 2 : 3;
+            const now = performance.now();
+
+            for (let k = 0; k < count; k++) {
+                const tx = Math.min(
+                    vw - 24,
+                    Math.max(18, rect.left + rect.width * (0.14 + (k / count) * 0.72 + Math.random() * 0.1)),
+                );
+                const ty =
+                    sy +
+                    Math.min(
+                        vh - 76,
+                        Math.max(42, rect.top + rect.height * (0.3 + Math.random() * 0.4)),
+                    );
+                const sx = k === 0 ? -20 : k === 1 ? vw + 20 : Math.random() * vw;
+                const syStart = dir > 0 ? sy + vh + 24 : sy - 24;
+
+                agents.push({
+                    sx,
+                    sy: syStart,
+                    cx: (sx + tx) * 0.5 + (Math.random() - 0.5) * 180,
+                    cy: (syStart + ty) * 0.5 + (dir > 0 ? 40 : -40),
+                    tx,
+                    ty,
+                    start: now + delayMs * 0.4 + k * 55,
+                    dur: 420 + k * 60,
+                    color: SPARKLE_COLORS[(order + k) % SPARKLE_COLORS.length],
+                    name: AGENT_NAMES[agentSeq++ % AGENT_NAMES.length],
+                    beam: true,
+                    landed: false,
+                    fade: 1,
+                });
+            }
+            if (agents.length > 36) agents.splice(0, agents.length - 36);
+            ensureLoop();
+        };
+
+        // Đánh dấu các phần tử dưới nếp gấp để chờ đàn trỏ bay tới xây khi cuộn
+        const foldLimit = window.innerHeight * 0.93;
+        buildTargets.forEach((el) => {
+            if (el.getBoundingClientRect().top > foldLimit) {
+                el.classList.add("div-pending");
+            }
+        });
+
+        let hasScrolled = window.scrollY > 4;
         let prevScrollY = window.scrollY;
         let scrollDir = 1;
-        let lastScrollAt = 0;
+        let lastScoutAt = 0;
 
+        const revealDiv = (el, rect, delay, order) => {
+            if (!el.classList.contains("div-pending") || el.classList.contains("div-built")) return;
+            el.style.setProperty("--build-delay", `${delay}ms`);
+            requestAnimationFrame(() => {
+                el.classList.add("div-built");
+            });
+            later(() => {
+                el.classList.remove("div-pending", "div-built");
+                el.style.removeProperty("--build-delay");
+            }, delay + 720);
+            if (rect.width > 0 && rect.height > 0) {
+                spawnBuildersForDiv(rect, delay, order, scrollDir);
+            }
+        };
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                let order = 0;
+                entries.forEach((entry) => {
+                    const el = entry.target;
+                    if (!entry.isIntersecting) {
+                        // An toàn: nếu cuộn nhanh vượt qua div lên trên, hiện ngay không để kẹt ẩn
+                        if (entry.boundingClientRect.bottom < 0 && el.classList.contains("div-pending")) {
+                            el.classList.remove("div-pending", "div-built");
+                            el.style.removeProperty("--build-delay");
+                            observer.unobserve(el);
+                        }
+                        return;
+                    }
+                    observer.unobserve(el);
+                    if (!el.classList.contains("div-pending")) return;
+
+                    if (hasScrolled || window.scrollY > 4) {
+                        hasScrolled = true;
+                        const delay = Math.min(order * 70, 280);
+                        revealDiv(el, entry.boundingClientRect, delay, order);
+                        order++;
+                    } else {
+                        el.classList.remove("div-pending", "div-built");
+                    }
+                });
+            },
+            { threshold: 0.08, rootMargin: "0px 0px -3% 0px" },
+        );
+
+        buildTargets.forEach((el) => {
+            if (el.classList.contains("div-pending")) {
+                observer.observe(el);
+            }
+        });
+
+        // Khi tiếp tục cuộn lên/xuống sau khi các div đã xây xong, giữ đàn trỏ lướt nhẹ quanh các mục
         const onScroll = () => {
             const now = performance.now();
             const currentSY = window.scrollY;
@@ -193,46 +306,24 @@ function CursorSparkleCanvas({ enabled }) {
                 scrollDir = currentSY > prevScrollY ? 1 : -1;
                 prevScrollY = currentSY;
             }
-            if (currentSY <= 4) return;
-            if (now - lastScrollAt < 200) return;
-            lastScrollAt = now;
+            if (currentSY > 4) hasScrolled = true;
+            if (!hasScrolled || now - lastScoutAt < 250) return;
+            lastScoutAt = now;
 
-            const maxTargets = vw < 600 ? 5 : 8;
-            const visibleRects = [];
-            for (let i = 0; i < scrollTargets.length && visibleRects.length < maxTargets; i++) {
-                const rect = scrollTargets[i].getBoundingClientRect();
-                if (rect.bottom >= 64 && rect.top <= vh - 72 && rect.width > 0) {
-                    visibleRects.push(rect);
+            if (agents.length < 12) {
+                const visible = [];
+                for (let i = 0; i < buildTargets.length && visible.length < 4; i++) {
+                    const el = buildTargets[i];
+                    if (el.classList.contains("div-pending")) continue;
+                    const rect = el.getBoundingClientRect();
+                    if (rect.bottom >= 64 && rect.top <= vh - 72 && rect.width > 0) {
+                        visible.push(rect);
+                    }
                 }
+                visible.forEach((rect, idx) => {
+                    spawnBuildersForDiv(rect, idx * 45, idx + 3, scrollDir);
+                });
             }
-
-            visibleRects.forEach((rect, idx) => {
-                const layers = scrollDir > 0 ? (vw < 600 ? 2 : 3) : 2;
-                for (let layer = 0; layer < layers; layer++) {
-                    const color = SPARKLE_COLORS[(idx + layer) % SPARKLE_COLORS.length];
-                    const edgeX = rect.left + rect.width * (0.12 + Math.random() * 0.76);
-                    agents.push({
-                        x: Math.random() * vw,
-                        y: scrollDir > 0 ? currentSY + vh - 8 : currentSY + 12,
-                        tx: Math.min(vw - 28, Math.max(16, edgeX)),
-                        ty:
-                            currentSY +
-                            Math.min(
-                                vh - 84,
-                                Math.max(40, rect.top + rect.height * 0.5 + (layer - 1) * 9),
-                            ),
-                        color,
-                        name: AGENT_NAMES[(idx + layer + ((now / 200) | 0)) % AGENT_NAMES.length],
-                        speed: 1.3 + Math.random() * 0.6,
-                        phase: Math.random() * Math.PI * 2,
-                        life: 1,
-                        landed: false,
-                    });
-                }
-            });
-
-            if (agents.length > 36) agents.splice(0, agents.length - 36);
-            if (agents.length) ensureLoop();
         };
 
         window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -278,53 +369,77 @@ function CursorSparkleCanvas({ enabled }) {
             ctx.textAlign = "left";
             ctx.textBaseline = "middle";
 
+            let activeAgents = 0;
             for (let i = agents.length - 1; i >= 0; i--) {
                 const a = agents[i];
-                const dx = a.tx - a.x;
-                const dy = a.ty - a.y;
-                a.phase += 0.09;
-                a.x += dx * 0.09 * a.speed;
-                a.y += dy * 0.09 * a.speed + Math.sin(a.phase) * 0.35;
-
-                if (Math.hypot(dx, dy) < 18 && !a.landed) {
-                    a.landed = true;
-                    if (particles.length < 160) {
-                        for (let k = 0; k < 3; k++) {
-                            const angle = (Math.PI * 2 * k) / 3 + Math.random() * 0.8;
-                            particles.push({
-                                x: a.tx,
-                                y: a.ty,
-                                vx: Math.cos(angle) * 0.9,
-                                vy: Math.sin(angle) * 0.9 - 0.2,
-                                size: k === 0 ? 6.5 : 5,
-                                kind: k === 0 ? "cursor" : "star",
-                                color: a.color,
-                                label: k === 0 ? SWARM_DATA[(Math.random() * SWARM_DATA.length) | 0] : "",
-                                life: 1,
-                                decay: 0.022,
-                                rotation: angle,
-                                rotSpeed: 0.08,
-                            });
-                        }
-                    }
-                }
-                if (a.landed) a.life -= 0.024;
-                if (a.life <= 0) {
-                    agents.splice(i, 1);
+                const elapsed = now - a.start;
+                if (elapsed < 0) {
+                    activeAgents++;
                     continue;
                 }
 
-                const screenY = a.y - sy;
-                if (screenY < -40 || screenY > vh + 40) continue;
+                const t = Math.min(1, elapsed / a.dur);
+                const e = easeOutCubic(t);
+                const x = quad(a.sx, a.cx, a.tx, e);
+                const y = quad(a.sy, a.cy, a.ty, e) - sy;
+                const tyScreen = a.ty - sy;
+                const angle = Math.atan2(tyScreen - y, a.tx - x) + Math.PI / 2;
+
+                if (t >= 1) {
+                    if (!a.landed) {
+                        a.landed = true;
+                        if (particles.length < 165) {
+                            for (let k = 0; k < 3; k++) {
+                                const ang = (Math.PI * 2 * k) / 3 + Math.random() * 0.8;
+                                particles.push({
+                                    x: a.tx,
+                                    y: a.ty,
+                                    vx: Math.cos(ang) * 0.95,
+                                    vy: Math.sin(ang) * 0.95 - 0.2,
+                                    size: k === 0 ? 6.5 : 5,
+                                    kind: k === 0 ? "cursor" : "star",
+                                    color: a.color,
+                                    label: k === 0 ? SWARM_DATA[(Math.random() * SWARM_DATA.length) | 0] : "",
+                                    life: 1,
+                                    decay: 0.024,
+                                    rotation: ang,
+                                    rotSpeed: 0.08,
+                                });
+                            }
+                        }
+                    }
+                    a.fade -= 0.045;
+                    if (a.fade <= 0) {
+                        agents.splice(i, 1);
+                        continue;
+                    }
+                }
+
+                activeAgents++;
+                if (y < -40 || y > vh + 40) continue;
+
+                // Tia dẫn hướng mảnh từ con trỏ hướng thẳng về vị trí div đang được xây
+                if (a.beam && t < 0.96) {
+                    ctx.save();
+                    ctx.strokeStyle = a.color;
+                    ctx.globalAlpha = a.fade * 0.28 * (1 - t * 0.5);
+                    ctx.lineWidth = 1.25;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(a.tx, tyScreen);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
                 const size = vw < 600 ? 14 : 18;
-                const angle = Math.atan2(dy, dx) + Math.PI / 2;
                 ctx.fillStyle = a.color;
-                ctx.globalAlpha = a.life * 0.24;
-                drawCursor(a.x, screenY, size * 1.75, angle);
-                ctx.globalAlpha = a.life;
-                drawCursor(a.x, screenY, size, angle);
+                ctx.globalAlpha = a.fade * 0.24;
+                drawCursor(x, y, size * 1.75, angle);
+                ctx.globalAlpha = a.fade;
+                drawCursor(x, y, size, angle);
                 ctx.font = "600 11px 'JetBrains Mono', monospace";
-                ctx.fillText(a.name, a.x + 10, screenY + 13);
+                ctx.fillText(a.name, x + 10, y + 13);
             }
 
             for (let i = particles.length - 1; i >= 0; i--) {
@@ -359,7 +474,7 @@ function CursorSparkleCanvas({ enabled }) {
                 }
             }
 
-            if (agents.length > 0) {
+            if (activeAgents > 0) {
                 const w = Math.min(440, vw - 32);
                 const cy = vh - 56;
                 const line = TERMINAL_LINES[((now / 4200) | 0) % TERMINAL_LINES.length];
@@ -391,10 +506,16 @@ function CursorSparkleCanvas({ enabled }) {
         return () => {
             cancelAnimationFrame(rafId);
             running = false;
+            observer.disconnect();
+            timers.forEach((id) => window.clearTimeout(id));
             window.removeEventListener("resize", resize);
             window.removeEventListener("pointermove", onPointerMove);
             window.removeEventListener("click", onClick);
             window.removeEventListener("scroll", onScroll);
+            buildTargets.forEach((el) => {
+                el.classList.remove("div-pending", "div-built");
+                el.style.removeProperty("--build-delay");
+            });
         };
     }, [enabled]);
 
